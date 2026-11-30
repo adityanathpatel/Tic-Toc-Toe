@@ -6,6 +6,7 @@ import StatusIndicator from './components/StatusIndicator';
 import GameBoard from './components/GameBoard';
 import ActionToolbar from './components/ActionToolbar';
 import OnlineRoomPanel from './components/OnlineRoomPanel';
+import ModeSelector from './components/ModeSelector';
 import Footer from './components/Footer';
 import ResultModal from './components/ResultModal';
 import HelpModal from './components/HelpModal';
@@ -83,6 +84,7 @@ export default function App() {
     }
     return resolveStarter('random');
   });
+  const [setupStep, setSetupStep] = useState('mode'); // 'mode' | 'config'
   const [isGameStarted, setIsGameStarted] = useState(false);
   const [incomingEmote, setIncomingEmote] = useState(null);
   const [onlineErrorMessage, setOnlineErrorMessage] = useState('');
@@ -467,12 +469,14 @@ export default function App() {
     setWinner(null);
     setWinningLine(null);
     setIsDraw(false);
+    setSetupStep('mode');
   }, []);
 
   // Leave Online Room (exits to setup and resets mode to PvC)
   const handleLeaveRoom = useCallback(() => {
     handleEndGame();
     setGameMode('pvc');
+    setSetupStep('mode');
     localStorage.setItem(STORAGE_KEY_MODE, 'pvc');
   }, [handleEndGame]);
 
@@ -608,6 +612,12 @@ export default function App() {
         }
       }
     }
+  };
+
+  // Select mode from Step 1 square bracket cards and advance to parameters
+  const handleSelectModeAndProceed = (newMode) => {
+    handleModeChange(newMode);
+    setSetupStep('config');
   };
 
   // AI Difficulty change handler
@@ -796,41 +806,51 @@ export default function App() {
         {/* 1. Setup Phase: Configure game mode and respective questions before launching */}
         {!isGameStarted ? (
           <div className="setup-view-wrapper">
-            <ControlsPanel
-              gameMode={gameMode}
-              onModeChange={handleModeChange}
-              aiDifficulty={aiDifficulty}
-              onDifficultyChange={handleDifficultyChange}
-              pvcFirstTurn={pvcFirstTurn}
-              onPvcFirstTurnChange={handlePvcFirstTurnChange}
-              pvpFirstTurn={pvpFirstTurn}
-              onPvpFirstTurnChange={handlePvpFirstTurnChange}
-              roundStarter={roundStarter}
-              isRoundFresh={true}
-              isGameActive={false}
-              isSetupMode={true}
-              onStartGame={handleStartGame}
-            />
-
-            {/* Online Setup Card (when Online mode is selected) */}
-            {gameMode === 'online' && (
-              <OnlineRoomPanel
-                onlineState={onlineState}
-                roomCode={roomCode}
-                role={onlineRole}
-                firstTurnMode={onlineFirstTurn}
-                firstPlayerThisRound={roundStarter}
-                isRoundFresh={true}
-                isGameActive={false}
-                onFirstTurnChange={handleOnlineFirstTurnChange}
-                onHostRoom={handleHostRoom}
-                onJoinRoom={handleJoinRoom}
-                onLeaveRoom={handleLeaveRoom}
-                onSendEmote={handleSendEmote}
-                incomingEmote={incomingEmote}
-                errorMessage={onlineErrorMessage}
-                onClearError={() => setOnlineErrorMessage('')}
+            {setupStep === 'mode' ? (
+              <ModeSelector
+                selectedMode={gameMode}
+                onSelectMode={handleSelectModeAndProceed}
               />
+            ) : (
+              <>
+                <ControlsPanel
+                  gameMode={gameMode}
+                  onModeChange={handleModeChange}
+                  aiDifficulty={aiDifficulty}
+                  onDifficultyChange={handleDifficultyChange}
+                  pvcFirstTurn={pvcFirstTurn}
+                  onPvcFirstTurnChange={handlePvcFirstTurnChange}
+                  pvpFirstTurn={pvpFirstTurn}
+                  onPvpFirstTurnChange={handlePvpFirstTurnChange}
+                  roundStarter={roundStarter}
+                  isRoundFresh={true}
+                  isGameActive={false}
+                  isSetupMode={true}
+                  onStartGame={handleStartGame}
+                  onBackToModes={() => setSetupStep('mode')}
+                />
+
+                {/* Online Setup Card (when Online mode is selected) */}
+                {gameMode === 'online' && (
+                  <OnlineRoomPanel
+                    onlineState={onlineState}
+                    roomCode={roomCode}
+                    role={onlineRole}
+                    firstTurnMode={onlineFirstTurn}
+                    firstPlayerThisRound={roundStarter}
+                    isRoundFresh={true}
+                    isGameActive={false}
+                    onFirstTurnChange={handleOnlineFirstTurnChange}
+                    onHostRoom={handleHostRoom}
+                    onJoinRoom={handleJoinRoom}
+                    onLeaveRoom={handleLeaveRoom}
+                    onSendEmote={handleSendEmote}
+                    incomingEmote={incomingEmote}
+                    errorMessage={onlineErrorMessage}
+                    onClearError={() => setOnlineErrorMessage('')}
+                  />
+                )}
+              </>
             )}
           </div>
         ) : (

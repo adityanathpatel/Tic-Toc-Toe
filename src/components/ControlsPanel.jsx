@@ -50,73 +50,15 @@ export default function ControlsPanel({
           )}
 
           <div className="setup-step-indicator">
-            <span className="setup-step-tag">STEP 2 OF 2</span>
+            <span className="setup-step-tag">
+              {gameMode === 'pvc' && 'vs Computer'}
+              {gameMode === 'pvp' && '2 Players'}
+              {gameMode === 'online' && 'Play Online'}
+            </span>
             <h2 className="setup-step-title">Configure Parameters</h2>
           </div>
         </div>
       )}
-
-      {/* Game Mode Selector Bar */}
-      <div className="control-group">
-        <span className="control-label" id="gameModeLabel">Selected Arena</span>
-        <div className="pill-group mode-pill-group" role="radiogroup" aria-labelledby="gameModeLabel">
-          <button
-            type="button"
-            id="modePvcBtn"
-            className={`pill-btn mode-btn ${gameMode === 'pvc' ? 'active' : ''}`}
-            role="radio"
-            aria-checked={gameMode === 'pvc'}
-            onClick={() => onModeChange('pvc')}
-          >
-            <span className="pill-bracket">[</span>
-            {/* Desktop Computer Logo */}
-            <svg className="pill-icon mode-icon computer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="2" y="3" width="20" height="14" rx="2"></rect>
-              <line x1="8" y1="21" x2="16" y2="21"></line>
-              <line x1="12" y1="17" x2="12" y2="21"></line>
-            </svg>
-            <span className="mode-btn-text">vs Computer</span>
-            <span className="pill-bracket">]</span>
-          </button>
-          <button
-            type="button"
-            id="modePvpBtn"
-            className={`pill-btn mode-btn ${gameMode === 'pvp' ? 'active' : ''}`}
-            role="radio"
-            aria-checked={gameMode === 'pvp'}
-            onClick={() => onModeChange('pvp')}
-          >
-            <span className="pill-bracket">[</span>
-            {/* 2 People in Half Logo */}
-            <svg className="pill-icon mode-icon users-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-              <circle cx="9" cy="7" r="4"></circle>
-              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
-              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-            </svg>
-            <span className="mode-btn-text">2 Players</span>
-            <span className="pill-bracket">]</span>
-          </button>
-          <button
-            type="button"
-            id="modeOnlineBtn"
-            className={`pill-btn mode-btn ${gameMode === 'online' ? 'active' : ''}`}
-            role="radio"
-            aria-checked={gameMode === 'online'}
-            onClick={() => onModeChange('online')}
-          >
-            <span className="pill-bracket">[</span>
-            {/* Online Globe Logo */}
-            <svg className="pill-icon mode-icon globe-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10"></circle>
-              <line x1="2" y1="12" x2="22" y2="12"></line>
-              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-            </svg>
-            <span className="mode-btn-text">Play Online</span>
-            <span className="pill-bracket">]</span>
-          </button>
-        </div>
-      </div>
 
       {/* AI Difficulty (only in PvC) */}
       {gameMode === 'pvc' && (

@@ -1108,25 +1108,6 @@
   gap: 0.65rem;
 }
 
-.keyboard-hint {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.65rem;
-  font-size: 0.72rem;
-  color: var(--text-subtle);
-}
-
-.keyboard-hint kbd {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 4px;
-  padding: 1px 6px;
-  font-family: inherit;
-  font-size: 0.7rem;
-  color: var(--text-muted);
-}
-
 .footer-content {
   width: 100%;
   display: flex;
@@ -1873,10 +1854,6 @@
 
   .player-name {
     font-size: 0.75rem;
-  }
-
-  .keyboard-hint {
-    display: none;
   }
 }
 

@@ -3,14 +3,6 @@ import React from 'react';
 export default function Footer({ onOpenHelp }) {
   return (
     <footer className="app-footer">
-      {/* Keyboard Shortcuts Hint Bar */}
-      <div className="keyboard-hint" aria-hidden="true">
-        <span><kbd>1</kbd>-<kbd>9</kbd> Place Move</span>
-        <span><kbd>←↑↓→</kbd> Navigate</span>
-        <span><kbd>R</kbd> Restart</span>
-        <span><kbd>M</kbd> Mute</span>
-      </div>
-
       {/* Impressive Connect With Me Showcase */}
       <section className="connect-showcase" aria-label="Connect with the developer">
         <div className="connect-header">

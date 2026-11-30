@@ -14,10 +14,6 @@ export default function ModeSelector({ selectedMode, onSelectMode }) {
   return (
     <div className="mode-selection-container" aria-label="Game Mode Selection">
       <div className="setup-banner">
-        <div className="setup-badge">
-          <span className="badge-radar"></span>
-          STEP 1 • CHOOSE ARENA
-        </div>
         <h2 className="setup-title">Select Game Mode</h2>
         <p className="setup-subtitle">Choose your battle format to configure match settings</p>
       </div>

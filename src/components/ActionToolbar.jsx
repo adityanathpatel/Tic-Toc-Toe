@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 
-export default function ActionToolbar({ onRestart, onResetScores }) {
+export default function ActionToolbar({ onRestart, onResetScores, onEndGame }) {
   const [recentlyReset, setRecentlyReset] = useState(false);
 
   useEffect(() => {
@@ -55,6 +55,22 @@ export default function ActionToolbar({ onRestart, onResetScores }) {
           </>
         )}
       </button>
+
+      {onEndGame && (
+        <button
+          id="endGameBtn"
+          className="action-btn exit-btn"
+          title="End Game and return to setup menu"
+          onClick={onEndGame}
+        >
+          <svg className="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          <span>End Game</span>
+        </button>
+      )}
     </div>
   );
 }

@@ -9,7 +9,8 @@ export default function ResultModal({
   gameMode,
   humanSymbol,
   onPlayAgain,
-  onClose
+  onClose,
+  onEndGame
 }) {
   const canvasRef = useRef(null);
   const confettiRef = useRef(null);
@@ -113,6 +114,19 @@ export default function ResultModal({
             </svg>
             Play Again
           </button>
+          {onEndGame && (
+            <button
+              id="modalEndGameBtn"
+              className="modal-btn exit-btn"
+              onClick={() => {
+                onClose();
+                onEndGame();
+              }}
+              title="Exit to match setup"
+            >
+              End Game
+            </button>
+          )}
           <button id="modalCloseBtn" className="modal-btn close-btn" onClick={onClose}>
             Review Board
           </button>

@@ -69,6 +69,7 @@ export default function App() {
   const [onlineRole, setOnlineRole] = useState(null); // 'host' | 'guest'
   const [onlineFirstTurn, setOnlineFirstTurn] = useState('host'); // 'host' | 'random' | 'guest'
   const [roundStarter, setRoundStarter] = useState('X'); // 'X' | 'O'
+  const [isGameStarted, setIsGameStarted] = useState(false);
   const [incomingEmote, setIncomingEmote] = useState(null);
   const [onlineErrorMessage, setOnlineErrorMessage] = useState('');
   const [onlineScores, setOnlineScores] = useState({ X: 0, O: 0, ties: 0 });
@@ -150,6 +151,8 @@ export default function App() {
   boardRef.current = board;
   const isGameActiveRef = useRef(isGameActive);
   isGameActiveRef.current = isGameActive;
+  const isGameStartedRef = useRef(isGameStarted);
+  isGameStartedRef.current = isGameStarted;
   const currentPlayerRef = useRef(currentPlayer);
   currentPlayerRef.current = currentPlayer;
   const gameModeRef = useRef(gameMode);
@@ -343,10 +346,12 @@ export default function App() {
       role: 'host',
       roomCode: newCode,
       onConnected: () => {
-        const starter = resolveStarter(onlineFirstTurnRef.current);
+        const starter = resolveStarter(onlineFirstTurnRef.current, lastStarterRef.current);
         setOnlineState('connected');
         setOnlineErrorMessage('');
         setOnlineScores({ X: 0, O: 0, ties: 0 });
+        setIsGameStarted(true);
+        isGameStartedRef.current = true;
         sound.playClick();
         startRound(starter);
         // Host acts as source of truth for the opening round's first-turn setting.
@@ -388,6 +393,8 @@ export default function App() {
         setOnlineState('connected');
         setOnlineErrorMessage('');
         setOnlineScores({ X: 0, O: 0, ties: 0 });
+        setIsGameStarted(true);
+        isGameStartedRef.current = true;
         sound.playClick();
         // Avoid overwriting ROUND_CONFIG if the host's sync message arrived first.
         if (!hasAppliedInitialRoundConfigRef.current) {
@@ -406,8 +413,20 @@ export default function App() {
     });
   }, [handleOnlineMessage, startRound]);
 
-  // Leave Online Room
-  const handleLeaveRoom = useCallback(() => {
+  // Start Game handler (transitions from Setup screen into active match)
+  const handleStartGame = useCallback(() => {
+    sound.playClick();
+    setIsGameStarted(true);
+    isGameStartedRef.current = true;
+    const starter = gameMode === 'pvp'
+      ? resolveStarter(pvpFirstTurnRef.current, lastStarterRef.current)
+      : resolveStarter(pvcFirstTurnRef.current, lastStarterRef.current);
+    startRound(starter);
+  }, [gameMode, startRound]);
+
+  // End Game handler (exits active match and returns cleanly to setup screen)
+  const handleEndGame = useCallback(() => {
+    sound.playClick();
     if (onlineSessionRef.current) {
       onlineSessionRef.current.destroy();
       onlineSessionRef.current = null;
@@ -416,10 +435,30 @@ export default function App() {
     setRoomCode('');
     setOnlineRole(null);
     setOnlineErrorMessage('');
+    setIsGameStarted(false);
+    isGameStartedRef.current = false;
+    setIsGameActive(false);
+    isGameActiveRef.current = false;
+    setIsAiThinking(false);
+    if (resultTimerRef.current) {
+      clearTimeout(resultTimerRef.current);
+      resultTimerRef.current = null;
+    }
+    setIsResultModalOpen(false);
+    const emptyBoard = Array(9).fill(null);
+    boardRef.current = emptyBoard;
+    setBoard(emptyBoard);
+    setWinner(null);
+    setWinningLine(null);
+    setIsDraw(false);
+  }, []);
+
+  // Leave Online Room (exits to setup and resets mode to PvC)
+  const handleLeaveRoom = useCallback(() => {
+    handleEndGame();
     setGameMode('pvc');
     localStorage.setItem(STORAGE_KEY_MODE, 'pvc');
-    startRound(resolveStarter(pvcFirstTurnRef.current, lastStarterRef.current));
-  }, [startRound]);
+  }, [handleEndGame]);
 
   // Send Emote to Opponent
   const handleSendEmote = useCallback((emoji) => {
@@ -431,7 +470,7 @@ export default function App() {
 
   // Handle cell interaction
   const handleCellClick = useCallback((index) => {
-    if (!isGameActiveRef.current) {
+    if (!isGameStartedRef.current || !isGameActiveRef.current) {
       sound.playError();
       return;
     }
@@ -497,9 +536,10 @@ export default function App() {
     };
   }, []);
 
-  // AI Turn Trigger Effect (only in PvC)
+  // AI Turn Trigger Effect (only in PvC while match is active)
   useEffect(() => {
     if (
+      isGameStarted &&
       gameMode === 'pvc' &&
       currentPlayer === aiSymbol &&
       isGameActive &&
@@ -508,7 +548,7 @@ export default function App() {
     ) {
       setIsAiThinking(true);
       const timer = setTimeout(() => {
-        if (!isGameActiveRef.current) {
+        if (!isGameActiveRef.current || !isGameStartedRef.current) {
           setIsAiThinking(false);
           return;
         }
@@ -528,7 +568,7 @@ export default function App() {
     } else {
       setIsAiThinking(false);
     }
-  }, [gameMode, currentPlayer, aiSymbol, humanSymbol, aiDifficulty, isGameActive, winner, isDraw, executeMove]);
+  }, [isGameStarted, gameMode, currentPlayer, aiSymbol, humanSymbol, aiDifficulty, isGameActive, winner, isDraw, executeMove]);
 
   // Mode change handler
   const handleModeChange = (newMode) => {
@@ -550,10 +590,12 @@ export default function App() {
 
       if (newMode === 'online') {
         handleHostRoom();
-      } else if (newMode === 'pvp') {
-        startRound(resolveStarter(pvpFirstTurnRef.current, lastStarterRef.current));
-      } else {
-        startRound(resolveStarter(pvcFirstTurnRef.current, lastStarterRef.current));
+      } else if (isGameStartedRef.current) {
+        if (newMode === 'pvp') {
+          startRound(resolveStarter(pvpFirstTurnRef.current, lastStarterRef.current));
+        } else {
+          startRound(resolveStarter(pvcFirstTurnRef.current, lastStarterRef.current));
+        }
       }
     }
   };
@@ -600,7 +642,7 @@ export default function App() {
   // Disallows editing once a round has started until the game ends.
   const handlePvcFirstTurnChange = useCallback((nextMode) => {
     if (!PVC_FIRST_TURN_MODES.includes(nextMode)) return;
-    if (isGameActiveRef.current && !boardRef.current.every(cell => cell === null)) return;
+    if (isGameStartedRef.current && isGameActiveRef.current && !boardRef.current.every(cell => cell === null)) return;
 
     pvcFirstTurnRef.current = nextMode;
     setPvcFirstTurn(nextMode);
@@ -609,9 +651,14 @@ export default function App() {
     } catch {}
     sound.playClick();
 
-    const isFreshBoard = isGameActiveRef.current && boardRef.current.every(cell => cell === null);
-    if (isFreshBoard) {
-      startRound(resolveStarter(nextMode, lastStarterRef.current));
+    const nextStarter = resolveStarter(nextMode, lastStarterRef.current);
+    setRoundStarter(nextStarter);
+
+    if (isGameStartedRef.current) {
+      const isFreshBoard = isGameActiveRef.current && boardRef.current.every(cell => cell === null);
+      if (isFreshBoard) {
+        startRound(nextStarter);
+      }
     }
   }, [startRound]);
 
@@ -619,7 +666,7 @@ export default function App() {
   // Disallows editing once a round has started until the game ends.
   const handlePvpFirstTurnChange = useCallback((nextMode) => {
     if (!PVP_FIRST_TURN_MODES.includes(nextMode)) return;
-    if (isGameActiveRef.current && !boardRef.current.every(cell => cell === null)) return;
+    if (isGameStartedRef.current && isGameActiveRef.current && !boardRef.current.every(cell => cell === null)) return;
 
     pvpFirstTurnRef.current = nextMode;
     setPvpFirstTurn(nextMode);
@@ -628,9 +675,14 @@ export default function App() {
     } catch {}
     sound.playClick();
 
-    const isFreshBoard = isGameActiveRef.current && boardRef.current.every(cell => cell === null);
-    if (isFreshBoard) {
-      startRound(resolveStarter(nextMode, lastStarterRef.current));
+    const nextStarter = resolveStarter(nextMode, lastStarterRef.current);
+    setRoundStarter(nextStarter);
+
+    if (isGameStartedRef.current) {
+      const isFreshBoard = isGameActiveRef.current && boardRef.current.every(cell => cell === null);
+      if (isFreshBoard) {
+        startRound(nextStarter);
+      }
     }
   }, [startRound]);
 
@@ -694,7 +746,7 @@ export default function App() {
       // Restart on 'r' or 'R'
       if (e.key === 'r' || e.key === 'R') {
         const canRestartOnline = gameMode !== 'online' || onlineState === 'connected';
-        if (!isAiThinking && canRestartOnline) {
+        if (isGameStarted && !isAiThinking && canRestartOnline) {
           handleRestartRound();
         }
         return;
@@ -710,13 +762,15 @@ export default function App() {
       const num = parseInt(e.key, 10);
       if (!isNaN(num) && num >= 1 && num <= 9) {
         const cellIndex = num - 1;
-        handleCellClick(cellIndex);
+        if (isGameStarted) {
+          handleCellClick(cellIndex);
+        }
       }
     };
 
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [isResultModalOpen, isHelpModalOpen, isAiThinking, onlineState, handleCellClick, handleRestartRound, gameMode]);
+  }, [isResultModalOpen, isHelpModalOpen, isAiThinking, onlineState, handleCellClick, handleRestartRound, gameMode, isGameStarted]);
 
   return (
     <>
@@ -732,44 +786,100 @@ export default function App() {
           onOpenHelp={() => setIsHelpModalOpen(true)}
         />
 
-        <ControlsPanel
-          gameMode={gameMode}
-          onModeChange={handleModeChange}
-          aiDifficulty={aiDifficulty}
-          onDifficultyChange={handleDifficultyChange}
-          pvcFirstTurn={pvcFirstTurn}
-          onPvcFirstTurnChange={handlePvcFirstTurnChange}
-          pvpFirstTurn={pvpFirstTurn}
-          onPvpFirstTurnChange={handlePvpFirstTurnChange}
-          roundStarter={roundStarter}
-          isRoundFresh={isRoundFresh}
-          isGameActive={isGameActive}
-        />
+        {/* 1. Setup Phase: Configure game mode and respective questions before launching */}
+        {!isGameStarted ? (
+          <div className="setup-view-wrapper">
+            <ControlsPanel
+              gameMode={gameMode}
+              onModeChange={handleModeChange}
+              aiDifficulty={aiDifficulty}
+              onDifficultyChange={handleDifficultyChange}
+              pvcFirstTurn={pvcFirstTurn}
+              onPvcFirstTurnChange={handlePvcFirstTurnChange}
+              pvpFirstTurn={pvpFirstTurn}
+              onPvpFirstTurnChange={handlePvpFirstTurnChange}
+              roundStarter={roundStarter}
+              isRoundFresh={true}
+              isGameActive={false}
+              isSetupMode={true}
+              onStartGame={handleStartGame}
+            />
 
-        {/* Online Room Management Panel */}
-        {gameMode === 'online' && (
-          <OnlineRoomPanel
-            onlineState={onlineState}
-            roomCode={roomCode}
-            role={onlineRole}
-            firstTurnMode={onlineFirstTurn}
-            firstPlayerThisRound={roundStarter}
-            isRoundFresh={isRoundFresh}
-            isGameActive={isGameActive}
-            onFirstTurnChange={handleOnlineFirstTurnChange}
-            onHostRoom={handleHostRoom}
-            onJoinRoom={handleJoinRoom}
-            onLeaveRoom={handleLeaveRoom}
-            onSendEmote={handleSendEmote}
-            incomingEmote={incomingEmote}
-            errorMessage={onlineErrorMessage}
-            onClearError={() => setOnlineErrorMessage('')}
-          />
-        )}
+            {/* Online Setup Card (when Online mode is selected) */}
+            {gameMode === 'online' && (
+              <OnlineRoomPanel
+                onlineState={onlineState}
+                roomCode={roomCode}
+                role={onlineRole}
+                firstTurnMode={onlineFirstTurn}
+                firstPlayerThisRound={roundStarter}
+                isRoundFresh={true}
+                isGameActive={false}
+                onFirstTurnChange={handleOnlineFirstTurnChange}
+                onHostRoom={handleHostRoom}
+                onJoinRoom={handleJoinRoom}
+                onLeaveRoom={handleLeaveRoom}
+                onSendEmote={handleSendEmote}
+                incomingEmote={incomingEmote}
+                errorMessage={onlineErrorMessage}
+                onClearError={() => setOnlineErrorMessage('')}
+              />
+            )}
+          </div>
+        ) : (
+          /* 2. In-Game Phase: Active match gameplay */
+          <div className="active-game-wrapper">
+            {/* Active Match Header Bar with mode info and End Game quick action */}
+            <div className="active-match-bar">
+              <div className="active-match-info">
+                <span className="match-mode-tag">
+                  {gameMode === 'pvc' && 'vs Computer'}
+                  {gameMode === 'pvp' && '2 Players'}
+                  {gameMode === 'online' && `Online Match #${roomCode}`}
+                </span>
+                {gameMode === 'pvc' && (
+                  <span className="match-meta-tag">
+                    {aiDifficulty === 'unbeatable' ? 'Unbeatable AI' : aiDifficulty === 'medium' ? 'Challenging AI' : 'Casual AI'}
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                id="headerEndGameBtn"
+                className="end-game-quick-btn"
+                onClick={handleEndGame}
+                title="End game and return to setup menu"
+              >
+                <svg className="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                  <polyline points="16 17 21 12 16 7"></polyline>
+                  <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+                <span>End Game</span>
+              </button>
+            </div>
 
-        {/* Board and gameplay elements (visible in local modes OR when connected online) */}
-        {(gameMode !== 'online' || onlineState === 'connected') && (
-          <>
+            {/* Online Live Card (when playing online) */}
+            {gameMode === 'online' && (
+              <OnlineRoomPanel
+                onlineState={onlineState}
+                roomCode={roomCode}
+                role={onlineRole}
+                firstTurnMode={onlineFirstTurn}
+                firstPlayerThisRound={roundStarter}
+                isRoundFresh={isRoundFresh}
+                isGameActive={isGameActive}
+                onFirstTurnChange={handleOnlineFirstTurnChange}
+                onHostRoom={handleHostRoom}
+                onJoinRoom={handleJoinRoom}
+                onLeaveRoom={handleLeaveRoom}
+                onSendEmote={handleSendEmote}
+                incomingEmote={incomingEmote}
+                errorMessage={onlineErrorMessage}
+                onClearError={() => setOnlineErrorMessage('')}
+              />
+            )}
+
             <ScoreBoard
               scores={activeScores}
               currentPlayer={currentPlayer}
@@ -803,8 +913,9 @@ export default function App() {
             <ActionToolbar
               onRestart={handleRestartRound}
               onResetScores={handleResetScores}
+              onEndGame={handleEndGame}
             />
-          </>
+          </div>
         )}
 
         <Footer onOpenHelp={() => setIsHelpModalOpen(true)} />
@@ -818,6 +929,7 @@ export default function App() {
         gameMode={gameMode}
         humanSymbol={activeHumanSymbol}
         onPlayAgain={handleRestartRound}
+        onEndGame={handleEndGame}
         onClose={() => setIsResultModalOpen(false)}
       />
 

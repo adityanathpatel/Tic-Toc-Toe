@@ -24,11 +24,21 @@ export default function ControlsPanel({
   onPvpFirstTurnChange,
   roundStarter = 'X',
   isRoundFresh = true,
-  isGameActive = true
+  isGameActive = true,
+  isSetupMode = false,
+  onStartGame
 }) {
   const isGameInProgress = isGameActive && !isRoundFresh;
   return (
-    <section className="controls-panel" aria-label="Game settings">
+    <section className={`controls-panel ${isSetupMode ? 'setup-mode' : ''}`} aria-label="Game settings">
+      {isSetupMode && (
+        <div className="setup-banner">
+          <div className="setup-badge">PRE-MATCH SETUP</div>
+          <h2 className="setup-title">Choose Mode &amp; Settings</h2>
+          <p className="setup-subtitle">Configure your arena before launching the match</p>
+        </div>
+      )}
+
       {/* Game Mode */}
       <div className="control-group">
         <span className="control-label" id="gameModeLabel">Game Mode</span>
@@ -163,6 +173,23 @@ export default function ControlsPanel({
             disabled={isGameInProgress}
             idPrefix="pvpFirstTurn"
           />
+        </div>
+      )}
+
+      {/* Start Game Action (shown on setup screen for local modes) */}
+      {isSetupMode && (gameMode === 'pvc' || gameMode === 'pvp') && (
+        <div className="setup-action-group">
+          <button
+            type="button"
+            id="startGameBtn"
+            className="start-game-btn"
+            onClick={onStartGame}
+          >
+            <svg className="btn-icon" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            <span>{gameMode === 'pvc' ? 'Start Match vs Computer' : 'Start 2-Player Match'}</span>
+          </button>
         </div>
       )}
     </section>

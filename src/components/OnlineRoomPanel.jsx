@@ -132,11 +132,12 @@ export default function OnlineRoomPanel({
             </div>
             <button
               type="button"
-              className="leave-btn"
+              id="onlineEndGameBtn"
+              className="leave-btn exit-btn"
               onClick={onLeaveRoom}
-              title="Leave room and return to menu"
+              title="End game and return to setup menu"
             >
-              Leave Room
+              End Game
             </button>
           </div>
 

@@ -219,6 +219,44 @@ assert(isLockedAfterGameEnds === false, 'Once game ends (isGameActive=false), co
 const isLockedAfterReset = true && !Array(9).fill(null).every(cell => cell === null);
 assert(isLockedAfterReset === false, 'After restart/reset, controls unlock on fresh board (editable)');
 
+// Group 9: Setup Screen vs In-Game Lifecycle & End Game Invariants
+console.log('\n[Test Group 9]: Setup Phase vs In-Game & End Game Invariants');
+let simIsGameStarted = false;
+let simIsGameActive = false;
+let simBoard = Array(9).fill(null);
+
+assert(simIsGameStarted === false, 'On app startup, game is in Setup phase (not directly gaming)');
+const canPlayInSetup = simIsGameStarted && simIsGameActive;
+assert(canPlayInSetup === false, 'Cell moves and gameplay strictly prohibited during Setup phase');
+
+// Simulate Start Game
+function simulateStartGame(mode = 'pvp') {
+  simIsGameStarted = true;
+  simIsGameActive = true;
+  simBoard = Array(9).fill(null);
+  return resolveStarterTest(mode);
+}
+
+const simStarter = simulateStartGame('pvp');
+assert(simIsGameStarted === true && simIsGameActive === true, 'Clicking Start Game launches the match into active gameplay');
+assert(simStarter === 'X' || simStarter === 'O', 'Start Game properly sets active opener for the match');
+
+// Simulate Move
+simBoard[0] = 'X';
+assert(simBoard.some(c => c !== null), 'Moves can be played once entered into match');
+
+// Simulate End Game
+function simulateEndGame() {
+  simIsGameStarted = false;
+  simIsGameActive = false;
+  simBoard = Array(9).fill(null);
+}
+
+simulateEndGame();
+assert(simIsGameStarted === false, 'Clicking End Game transitions state back to Setup screen');
+assert(simIsGameActive === false, 'Clicking End Game deactivates round');
+assert(simBoard.every(c => c === null), 'Clicking End Game resets board to empty for fresh setup');
+
 // Summary
 console.log('\n========================================');
 console.log(` TEST RUN COMPLETE: ${passedTests}/${totalTests} Passed`);

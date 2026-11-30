@@ -1,83 +1,102 @@
 # 🎮 Tic-Tac-Toe Master — Ultimate Arena
 
-<div align="center">
+<p align="center">
+  <strong>A modern, cyber-styled Tic-Tac-Toe experience featuring intelligent AI, local multiplayer, and online matches.</strong>
+  <br />
+  Built by <strong>Aditya Nath Patel</strong>
+</p>
 
-**A modern, cyber-styled Tic-Tac-Toe game featuring AI opponents, local multiplayer, and online matches.**
+<p align="center">
+  <a href="https://tic-tac-toe-by-aadi.netlify.app/">
+    <img src="https://img.shields.io/badge/PLAY%20LIVE-NETLIFY-00C7B7?style=for-the-badge&logo=netlify" alt="Play Live Demo" />
+  </a>
+</p>
 
-Created by **Aditya Nath Patel**
-
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Netlify-00C7B7.svg?style=for-the-badge&logo=netlify)](https://tic-tac-toe-by-aadi.netlify.app/)
-
-[Play Online](https://tic-tac-toe-by-aadi.netlify.app/) • [Report a Bug](https://github.com/adityanathpatel/Tic-Toc-Toe/issues) • [Contact the Author](https://www.linkedin.com/in/adityanathpatel/)
-
-</div>
+<p align="center">
+  <a href="https://github.com/AdityaNathPatel/Tic-Toc-Toe">Repository</a> •
+  <a href="https://github.com/AdityaNathPatel/Tic-Toc-Toe/issues">Report a Bug</a> •
+  <a href="https://www.linkedin.com/in/adityanathpatel/">Contact the Author</a>
+</p>
 
 ---
 
 ## 🌐 Live Demo
 
-Experience the game directly in your browser:
+Experience **Tic-Tac-Toe Master** directly in your browser.
 
-**[Play Tic-Tac-Toe Master](https://tic-tac-toe-by-aadi.netlify.app/)**
+### 🚀 [PLAY TIC-TAC-TOE MASTER](https://tic-tac-toe-by-aadi.netlify.app/)
 
-No installation is required to play the online version.
+**No installation is required** to play the live version.
 
 ---
 
-## 🌟 Features
+## 📌 About the Project
+
+**Tic-Tac-Toe Master — Ultimate Arena** is a modern implementation of the classic Tic-Tac-Toe game, designed to deliver an engaging experience through **intelligent AI, local multiplayer, and online matches**.
+
+The project combines strategic gameplay with a **cyber-inspired interface**, interactive animations, sound effects, and responsive design.
+
+Whether you want to challenge an AI opponent, play with a friend on the same device, or connect with another player online, the game offers multiple ways to compete.
+
+---
+
+## ✨ Features
 
 ### 🛡️ Match Setup and Game Lifecycle
-
 - Dedicated setup screen before starting a match.
-- Choose between playing against the computer, local multiplayer, or online multiplayer.
+- Choose between **AI, local multiplayer, and online multiplayer**.
 - Configure the starting player before a match.
-- Choose between Host, Guest, or Random starting-player selection.
-- Start and end matches using dedicated controls.
+- **Host, Guest, or Random** starting-player selection.
+- Dedicated controls to start and end matches.
 - Setup options are locked during active gameplay where required.
 
-### 🤖 AI Opponent
-
-- Minimax algorithm with Alpha-Beta Pruning.
+### 🤖 Intelligent AI Opponent
+- AI powered by the **Minimax algorithm with Alpha-Beta Pruning**.
 - Three difficulty levels:
   - **Unbeatable:** Uses optimal Minimax-based decisions.
-  - **Challenging:** Offers a strategic opponent with less predictable play.
-  - **Casual:** Provides a beginner-friendly experience.
+  - **Challenging:** Provides a more strategic opponent.
+  - **Casual:** Offers a beginner-friendly experience.
 
 ### 🌐 Online Multiplayer
-
-- Host or join an online match using a room code.
-- Six-digit room code for joining a match.
+- Host or join online matches.
+- Join matches using a **six-digit room code**.
 - Copy room codes and share match links.
-- Peer-to-peer communication using PeerJS and WebRTC.
-- BroadcastChannel support for communication between browser tabs.
+- Peer-to-peer communication using **PeerJS and WebRTC**.
+- **BroadcastChannel API** support for communication between browser tabs.
 - Real-time reaction emojis during matches.
 
 ### 👥 Local Multiplayer
-
 - Play with another person on the same device.
 - Take turns on the same game board.
 - View current turn status and match results.
 
 ### 🎨 Visual Experience
-
-- Modern cyber-inspired interface.
-- Animated canvas background.
+- Modern **cyber-inspired interface**.
+- Animated HTML Canvas background.
 - Neon orange and emerald green visual elements.
-- Responsive layout for desktop and mobile screens.
+- Responsive desktop and mobile layout.
 - Smooth animations and interactive game elements.
 
 ### 🔊 Sound Effects
-
-- Procedurally generated sound effects using the Web Audio API.
+- Procedurally generated sound effects using the **Web Audio API**.
 - Audio feedback for moves, victories, draws, and interactions.
-- Sound toggle using the `M` key.
-- Sound preference persistence using localStorage.
+- Toggle sound effects using the `M` key.
+- Sound preference persistence using `localStorage`.
 
 ### 📊 Score Tracking
-
 - Separate score tracking for different game modes.
 - Match results and round history.
-- Independent scoreboards to keep game modes separate.
+- Independent scoreboards for different game modes.
+
+---
+
+## 🎮 Game Modes
+
+| Mode | Description |
+|---|---|
+| **AI Mode** | Challenge an AI opponent across three difficulty levels. |
+| **Local Multiplayer** | Play against a friend on the same device. |
+| **Online Multiplayer** | Host or join a match using a room code. |
 
 ---
 
@@ -85,12 +104,29 @@ No installation is required to play the online version.
 
 | Key | Action |
 |---|---|
-| `1` – `9` | Place a mark directly on the corresponding board cell |
+| `1–9` | Place a mark in the corresponding board cell |
 | `Arrow Keys` | Navigate between board cells |
 | `Enter` / `Space` | Select the focused cell |
 | `R` | Restart the current game or round |
 | `M` | Toggle sound effects |
 | `Esc` | Close an open modal dialog |
+
+---
+
+## 🛠️ Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| **React** | User interface |
+| **Vite** | Development server and build tooling |
+| **JavaScript** | Game logic and interactions |
+| **CSS** | Styling and responsive layout |
+| **PeerJS** | Peer-to-peer connection support |
+| **WebRTC** | Online multiplayer communication |
+| **BroadcastChannel API** | Browser-tab communication |
+| **Web Audio API** | Procedurally generated sound effects |
+| **HTML Canvas** | Animated background |
+| **localStorage** | Persistent local preferences |
 
 ---
 
@@ -100,15 +136,16 @@ Follow these steps to run the project locally.
 
 ### Prerequisites
 
-- Node.js
-- npm
+- **Node.js**
+- **npm**
+- **Git**
 
 ### Installation
 
 **1. Clone the repository**
 
 ```bash
-git clone https://github.com/adityanathpatel/Tic-Toc-Toe.git
+git clone https://github.com/AdityaNathPatel/Tic-Toc-Toe.git
 ```
 
 **2. Navigate to the project directory**
@@ -129,7 +166,7 @@ npm install
 npm run dev
 ```
 
-**5. Open the local application**
+**5. Open the application**
 
 Open the local URL displayed in your terminal, usually:
 
@@ -141,7 +178,7 @@ http://localhost:5173
 
 ## 🧪 Testing and Production Build
 
-If the corresponding scripts are available in the project, you can run:
+Run the available project scripts from the root directory.
 
 **Run tests**
 
@@ -163,42 +200,30 @@ npm run preview
 
 ---
 
-## 🛠️ Technologies Used
+## 👨‍💻 About the Author
 
-The project README identifies the following technologies:
+### **Aditya Nath Patel**
 
-- React
-- Vite
-- JavaScript
-- CSS
-- Web Audio API
-- PeerJS and WebRTC
-- BroadcastChannel API
-- HTML Canvas
-- localStorage
+**Computer Science Engineering Student | Developer | Technology Enthusiast**
 
----
+Interested in **Software Development, Artificial Intelligence, Machine Learning**, and building practical technology projects.
 
-## 👤 About the Author
+### Connect with Me
 
-**Aditya Nath Patel**
-
-Computer Science Engineering Student | Developer | Technology Enthusiast
-
-Connect with me:
-
-- **GitHub:** [@adityanathpatel](https://github.com/adityanathpatel)
+- **GitHub:** [@AdityaNathPatel](https://github.com/AdityaNathPatel)
 - **LinkedIn:** [Aditya Nath Patel](https://www.linkedin.com/in/adityanathpatel/)
 - **Instagram:** [@aditya.dhanus](https://www.instagram.com/aditya.dhanus/)
 
-For questions, feedback, or project-related inquiries, feel free to contact me.
+For project-related questions or permission requests, feel free to contact me.
 
 ---
 
-## © Copyright
+## 📜 Copyright and License
 
-Copyright © 2026 Aditya Nath Patel. All rights reserved.
+**Copyright © 2026 Aditya Nath Patel. All Rights Reserved.**
 
-This repository is publicly available for viewing.
+This repository is publicly available for viewing and inspection. Public access does not grant general permission to copy, modify, redistribute, sublicense, or commercially use the project's original source code and materials.
 
-No license or permission is granted to copy, modify, distribute, sublicense, or commercially use this project's source code without prior written permission from the copyright owner.
+Use of the original project materials beyond the permissions expressly stated in the license requires **prior written permission from the copyright owner**.
+
+Please refer to **[LICENSE.md](LICENSE.md)** for the applicable terms and conditions.

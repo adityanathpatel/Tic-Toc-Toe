@@ -918,7 +918,10 @@ export default function App() {
           </div>
         )}
 
-        <Footer onOpenHelp={() => setIsHelpModalOpen(true)} />
+        {/* Footer shown only on Setup screen; hidden during active gameplay */}
+        {!isGameStarted && (
+          <Footer onOpenHelp={() => setIsHelpModalOpen(true)} />
+        )}
       </div>
 
       <ResultModal

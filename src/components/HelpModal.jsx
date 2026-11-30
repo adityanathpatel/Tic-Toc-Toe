@@ -63,6 +63,39 @@ export default function HelpModal({ isOpen, onClose }) {
               <div className="shortcut-item"><kbd>Esc</kbd><span>Close any open modal</span></div>
             </div>
           </section>
+
+          <section className="help-section connect-help-section">
+            <h3>Connect with Developer</h3>
+            <p>
+              Created with passion by <strong>Aditya Nath Patel</strong>. Let's collaborate or connect!
+            </p>
+            <div className="help-social-row">
+              <a
+                href="https://www.linkedin.com/in/adityanathpatel"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="help-social-pill help-linkedin"
+              >
+                LinkedIn: @adityanathpatel
+              </a>
+              <a
+                href="https://www.instagram.com/aditya.dhanus/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="help-social-pill help-instagram"
+              >
+                Instagram: @aditya.dhanus
+              </a>
+              <a
+                href="https://github.com/adityanathpatel"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="help-social-pill help-github"
+              >
+                GitHub: @adityanathpatel
+              </a>
+            </div>
+          </section>
         </div>
 
         <div className="help-footer">

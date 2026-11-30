@@ -19,10 +19,11 @@ const STORAGE_KEY_SOUND = 'ttt_react_sound_v1';
 const STORAGE_KEY_DIFFICULTY = 'ttt_react_difficulty_v1';
 const STORAGE_KEY_MODE = 'ttt_react_mode_v1';
 const ONLINE_FIRST_TURN_MODES = ['host', 'random', 'guest'];
+const PVP_FIRST_TURN_MODES = ['X', 'random', 'O'];
 
-function resolveOnlineStarter(mode) {
-  if (mode === 'host') return 'X';
-  if (mode === 'guest') return 'O';
+function resolveStarter(mode) {
+  if (mode === 'host' || mode === 'X') return 'X';
+  if (mode === 'guest' || mode === 'O') return 'O';
   return Math.random() < 0.5 ? 'X' : 'O';
 }
 
@@ -31,6 +32,7 @@ export default function App() {
   const [gameMode, setGameMode] = useState(() => localStorage.getItem(STORAGE_KEY_MODE) || 'pvc');
   const [aiDifficulty, setAiDifficulty] = useState(() => localStorage.getItem(STORAGE_KEY_DIFFICULTY) || 'unbeatable');
   const [humanSymbol, setHumanSymbol] = useState('X');
+  const [pvpFirstTurn, setPvpFirstTurn] = useState('X'); // 'X' | 'random' | 'O'
   const aiSymbol = humanSymbol === 'X' ? 'O' : 'X';
 
   // Online Multiplayer State
@@ -89,6 +91,7 @@ export default function App() {
     : humanSymbol;
   // Isolate online match tallies from localStorage so remote peers cannot wipe local stats.
   const activeScores = gameMode === 'online' ? onlineScores : scores;
+  const isRoundFresh = isGameActive && board.every(cell => cell === null);
 
   // Mirror volatile state in refs so long-lived P2P callbacks and scheduled
   // timers always observe live values without re-binding OnlineSession listeners.
@@ -104,6 +107,8 @@ export default function App() {
   activeHumanSymbolRef.current = activeHumanSymbol;
   const onlineFirstTurnRef = useRef(onlineFirstTurn);
   onlineFirstTurnRef.current = onlineFirstTurn;
+  const pvpFirstTurnRef = useRef(pvpFirstTurn);
+  pvpFirstTurnRef.current = pvpFirstTurn;
   const hasAppliedInitialRoundConfigRef = useRef(false);
   const resultTimerRef = useRef(null);
   const emoteTimerRef = useRef(null);
@@ -270,7 +275,7 @@ export default function App() {
       role: 'host',
       roomCode: newCode,
       onConnected: () => {
-        const starter = resolveOnlineStarter(onlineFirstTurnRef.current);
+        const starter = resolveStarter(onlineFirstTurnRef.current);
         setOnlineState('connected');
         setOnlineErrorMessage('');
         setOnlineScores({ X: 0, O: 0, ties: 0 });
@@ -477,8 +482,10 @@ export default function App() {
 
       if (newMode === 'online') {
         handleHostRoom();
+      } else if (newMode === 'pvp') {
+        startRound(resolveStarter(pvpFirstTurnRef.current));
       } else {
-        startRound();
+        startRound('X');
       }
     }
   };
@@ -514,7 +521,7 @@ export default function App() {
   const handleRestartRound = useCallback(() => {
     sound.playClick();
     if (gameMode === 'online' && onlineSessionRef.current) {
-      const starter = resolveOnlineStarter(onlineFirstTurnRef.current);
+      const starter = resolveStarter(onlineFirstTurnRef.current);
       onlineSessionRef.current.send({
         type: 'RESTART',
         firstTurnMode: onlineFirstTurnRef.current,
@@ -523,8 +530,26 @@ export default function App() {
       startRound(starter);
       return;
     }
+    if (gameMode === 'pvp') {
+      startRound(resolveStarter(pvpFirstTurnRef.current));
+      return;
+    }
     startRound('X');
   }, [gameMode, startRound]);
+
+  // Update who plays first in 2-Player mode ('X' | 'random' | 'O').
+  const handlePvpFirstTurnChange = useCallback((nextMode) => {
+    if (!PVP_FIRST_TURN_MODES.includes(nextMode)) return;
+
+    pvpFirstTurnRef.current = nextMode;
+    setPvpFirstTurn(nextMode);
+    sound.playClick();
+
+    const isFreshBoard = isGameActiveRef.current && boardRef.current.every(cell => cell === null);
+    if (isFreshBoard) {
+      startRound(resolveStarter(nextMode));
+    }
+  }, [startRound]);
 
   // Update who plays first in Online mode ('host' | 'random' | 'guest') and sync peer.
   const handleOnlineFirstTurnChange = useCallback((nextMode) => {
@@ -535,7 +560,7 @@ export default function App() {
     sound.playClick();
 
     if (onlineState === 'connected' && onlineSessionRef.current) {
-      const starter = resolveOnlineStarter(nextMode);
+      const starter = resolveStarter(nextMode);
       const isFreshBoard = isGameActiveRef.current && boardRef.current.every(cell => cell === null);
 
       onlineSessionRef.current.send({
@@ -628,6 +653,9 @@ export default function App() {
           onDifficultyChange={handleDifficultyChange}
           humanSymbol={humanSymbol}
           onSymbolChange={handleSymbolChange}
+          pvpFirstTurn={pvpFirstTurn}
+          onPvpFirstTurnChange={handlePvpFirstTurnChange}
+          isRoundFresh={isRoundFresh}
         />
 
         {/* Online Room Management Panel */}
@@ -638,7 +666,7 @@ export default function App() {
             role={onlineRole}
             firstTurnMode={onlineFirstTurn}
             firstPlayerThisRound={onlineStarter}
-            isRoundFresh={isGameActive && board.every(cell => cell === null)}
+            isRoundFresh={isRoundFresh}
             onFirstTurnChange={handleOnlineFirstTurnChange}
             onHostRoom={handleHostRoom}
             onJoinRoom={handleJoinRoom}

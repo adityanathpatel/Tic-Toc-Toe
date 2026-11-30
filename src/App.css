@@ -1638,6 +1638,24 @@
 .first-turn-pills .pill-btn {
   flex: 1;
   justify-content: center;
+  white-space: nowrap;
+}
+
+.pvp-first-turn-label-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.2;
+}
+
+.pvp-first-turn-group .first-turn-pills {
+  width: auto;
+}
+
+@media (max-width: 480px) {
+  .pvp-first-turn-group .first-turn-pills {
+    width: 100%;
+  }
 }
 
 .emote-bar {

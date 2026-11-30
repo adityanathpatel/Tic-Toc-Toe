@@ -1,4 +1,11 @@
 import React from 'react';
+import FirstTurnSelector from './FirstTurnSelector';
+
+const PVP_FIRST_TURN_OPTIONS = [
+  { id: 'X', label: 'Player 1 (X)' },
+  { id: 'random', label: 'Random' },
+  { id: 'O', label: 'Player 2 (O)' }
+];
 
 export default function ControlsPanel({
   gameMode,
@@ -6,7 +13,10 @@ export default function ControlsPanel({
   aiDifficulty,
   onDifficultyChange,
   humanSymbol,
-  onSymbolChange
+  onSymbolChange,
+  pvpFirstTurn = 'X',
+  onPvpFirstTurnChange,
+  isRoundFresh = true
 }) {
   return (
     <section className="controls-panel" aria-label="Game settings">
@@ -113,6 +123,25 @@ export default function ControlsPanel({
               <span className="subtext">Goes Second</span>
             </button>
           </div>
+        </div>
+      )}
+      {/* First Turn Selection (only in 2-Player local mode) */}
+      {gameMode === 'pvp' && (
+        <div className="control-group pvp-first-turn-group" id="pvpFirstTurnGroup">
+          <div className="pvp-first-turn-label-col">
+            <span className="control-label" id="pvpFirstTurnLabel">Play First</span>
+            {!isRoundFresh && (
+              <span className="first-turn-hint">Applies next round</span>
+            )}
+          </div>
+          <FirstTurnSelector
+            labelId="pvpFirstTurnLabel"
+            value={pvpFirstTurn}
+            options={PVP_FIRST_TURN_OPTIONS}
+            onChange={onPvpFirstTurnChange}
+            canReroll={isRoundFresh}
+            idPrefix="pvpFirstTurn"
+          />
         </div>
       )}
     </section>

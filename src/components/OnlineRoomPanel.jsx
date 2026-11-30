@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import FirstTurnSelector from './FirstTurnSelector';
 
 const FIRST_TURN_OPTIONS = [
   { id: 'host', label: 'Host (X)' },
@@ -98,38 +99,14 @@ export default function OnlineRoomPanel({
           <span className="first-turn-hint">{hintText}</span>
         </div>
 
-        <div className="pill-group first-turn-pills" role="radiogroup" aria-labelledby="onlineFirstTurnLabel">
-          {FIRST_TURN_OPTIONS.map((opt) => {
-            const isActive = firstTurnMode === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                id={`firstTurn-${opt.id}`}
-                className={`pill-btn ${isActive ? 'active' : ''}`}
-                role="radio"
-                aria-checked={isActive}
-                title={
-                  opt.id === 'random' && isActive && onlineState === 'connected' && isRoundFresh
-                    ? 'Click again to re-roll who plays first'
-                    : `Set first turn to ${opt.label}`
-                }
-                onClick={() => onFirstTurnChange?.(opt.id)}
-              >
-                {opt.id === 'random' && (
-                  <svg className="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="16 3 21 3 21 8"></polyline>
-                    <line x1="4" y1="20" x2="21" y2="3"></line>
-                    <polyline points="21 16 21 21 16 21"></polyline>
-                    <line x1="15" y1="15" x2="21" y2="21"></line>
-                    <line x1="4" y1="4" x2="9" y2="9"></line>
-                  </svg>
-                )}
-                <span>{opt.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <FirstTurnSelector
+          labelId="onlineFirstTurnLabel"
+          value={firstTurnMode}
+          options={FIRST_TURN_OPTIONS}
+          onChange={onFirstTurnChange}
+          canReroll={onlineState === 'connected' && isRoundFresh}
+          idPrefix="firstTurn"
+        />
       </div>
     );
   };

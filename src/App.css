@@ -7,7 +7,7 @@
   z-index: 1;
   max-width: 560px;
   margin: 0 auto;
-  padding: 1rem 1rem 3.5rem 1rem;
+  padding: 0.85rem 1rem 1.25rem 1rem;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -680,7 +680,7 @@
   width: 100%;
   max-width: var(--board-max-size);
   aspect-ratio: 1 / 1;
-  margin-bottom: 0.45rem;
+  margin: 0 auto 0.45rem auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1056,7 +1056,7 @@
    ========================================================================== */
 .app-footer {
   width: 100%;
-  margin-top: 1.5rem;
+  margin-top: auto;
   padding-top: 1rem;
   padding-bottom: 0.5rem;
   border-top: 1px solid var(--border-subtle);
@@ -2495,11 +2495,23 @@
   height: 18px;
 }
 
-.active-game-wrapper {
+.setup-view-wrapper {
   width: 100%;
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
+  margin-top: 0.25rem;
+}
+
+.active-game-wrapper {
+  width: 100%;
+  max-width: 440px;
+  margin: auto auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
   animation: setupFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 

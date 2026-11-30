@@ -9,10 +9,15 @@ export default function FirstTurnSelector({
   options,
   onChange,
   canReroll = false,
-  idPrefix = 'firstTurn'
+  idPrefix = 'firstTurn',
+  disabled = false
 }) {
   return (
-    <div className="pill-group first-turn-pills" role="radiogroup" aria-labelledby={labelId}>
+    <div
+      className={`pill-group first-turn-pills ${disabled ? 'is-disabled' : ''}`}
+      role="radiogroup"
+      aria-labelledby={labelId}
+    >
       {options.map((opt) => {
         const isActive = value === opt.id;
         return (
@@ -23,12 +28,20 @@ export default function FirstTurnSelector({
             className={`pill-btn ${isActive ? 'active' : ''}`}
             role="radio"
             aria-checked={isActive}
+            disabled={disabled}
+            aria-disabled={disabled}
             title={
-              opt.id === 'random' && isActive && canReroll
+              disabled
+                ? 'Selection locked until the game ends'
+                : opt.id === 'random' && isActive && canReroll
                 ? 'Click again to re-roll who plays first'
                 : `Set first turn to ${opt.label}`
             }
-            onClick={() => onChange?.(opt.id)}
+            onClick={() => {
+              if (!disabled) {
+                onChange?.(opt.id);
+              }
+            }}
           >
             {opt.id === 'random' && (
               <svg

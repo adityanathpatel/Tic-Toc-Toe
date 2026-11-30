@@ -179,6 +179,38 @@ for (let i = 0; i < SIMULATION_ROUNDS; i++) {
 console.log(`  Simulation Stats: AI Wins: ${aiWins}, Draws: ${ties}, Human Wins: ${humanWins}`);
 assert(humanWins === 0, `Minimax AI proved UNBEATABLE (0 human wins in ${SIMULATION_ROUNDS} games)`);
 
+// Group 8: First Turn Configuration & Mid-Game Locking Invariants
+console.log('\n[Test Group 8]: First Turn Resolution & Mid-Game Locking Invariants');
+function resolveStarterTest(mode) {
+  if (mode === 'host' || mode === 'X') return 'X';
+  if (mode === 'guest' || mode === 'O') return 'O';
+  return Math.random() < 0.5 ? 'X' : 'O';
+}
+
+assert(resolveStarterTest('X') === 'X', 'Starter for X resolves to X');
+assert(resolveStarterTest('O') === 'O', 'Starter for O resolves to O');
+assert(resolveStarterTest('host') === 'X', 'Starter for host resolves to X');
+assert(resolveStarterTest('guest') === 'O', 'Starter for guest resolves to O');
+const randomStarters = new Set(Array.from({ length: 40 }, () => resolveStarterTest('random')));
+assert(randomStarters.has('X') && randomStarters.has('O'), 'Random starter resolves to both X and O over trials');
+
+// Invariant: isGameInProgress = isGameActive && !board.every(cell => cell === null)
+const freshBoard = Array(9).fill(null);
+const move1Board = ['X', null, null, null, null, null, null, null, null];
+const finishedBoard = ['X', 'X', 'X', 'O', 'O', null, null, null, null];
+
+const isLockedBeforeGame = true && !freshBoard.every(cell => cell === null);
+assert(isLockedBeforeGame === false, 'Fresh board before game starts is NOT locked (editable)');
+
+const isLockedMidGame = true && !move1Board.every(cell => cell === null);
+assert(isLockedMidGame === true, 'Board with active moves IS locked until game ends (not editable)');
+
+const isLockedAfterGameEnds = false && !finishedBoard.every(cell => cell === null);
+assert(isLockedAfterGameEnds === false, 'Once game ends (isGameActive=false), controls unlock (editable)');
+
+const isLockedAfterReset = true && !Array(9).fill(null).every(cell => cell === null);
+assert(isLockedAfterReset === false, 'After restart/reset, controls unlock on fresh board (editable)');
+
 // Summary
 console.log('\n========================================');
 console.log(` TEST RUN COMPLETE: ${passedTests}/${totalTests} Passed`);

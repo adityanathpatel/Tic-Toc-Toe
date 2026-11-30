@@ -14,6 +14,7 @@ export default function OnlineRoomPanel({
   firstTurnMode = 'host', // 'host' | 'random' | 'guest'
   firstPlayerThisRound = 'X', // 'X' | 'O'
   isRoundFresh = true,
+  isGameActive = true,
   onFirstTurnChange,
   onHostRoom,
   onJoinRoom,
@@ -81,9 +82,13 @@ export default function OnlineRoomPanel({
     (role === 'host' && firstPlayerThisRound === 'X') ||
     (role === 'guest' && firstPlayerThisRound === 'O');
 
+  const isGameInProgress = onlineState === 'connected' && isGameActive && !isRoundFresh;
+
   const renderFirstTurnSection = () => {
     let hintText = 'Applies next round';
-    if (onlineState !== 'connected' || isRoundFresh) {
+    if (isGameInProgress) {
+      hintText = 'Locked until game ends';
+    } else if (onlineState !== 'connected' || isRoundFresh) {
       hintText =
         firstTurnMode === 'random'
           ? 'Randomly picks X or O each round'
@@ -96,7 +101,7 @@ export default function OnlineRoomPanel({
       <div className="online-first-turn-section">
         <div className="first-turn-header">
           <span className="control-label" id="onlineFirstTurnLabel">Play First</span>
-          <span className="first-turn-hint">{hintText}</span>
+          <span className={`first-turn-hint ${isGameInProgress ? 'locked' : ''}`}>{hintText}</span>
         </div>
 
         <FirstTurnSelector
@@ -105,6 +110,7 @@ export default function OnlineRoomPanel({
           options={FIRST_TURN_OPTIONS}
           onChange={onFirstTurnChange}
           canReroll={onlineState === 'connected' && isRoundFresh}
+          disabled={isGameInProgress}
           idPrefix="firstTurn"
         />
       </div>

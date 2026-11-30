@@ -19,8 +19,10 @@ const STORAGE_KEY_SCORES_BY_MODE = 'ttt_react_scores_by_mode_v1';
 const STORAGE_KEY_SOUND = 'ttt_react_sound_v1';
 const STORAGE_KEY_DIFFICULTY = 'ttt_react_difficulty_v1';
 const STORAGE_KEY_MODE = 'ttt_react_mode_v1';
+const STORAGE_KEY_PVC_FIRST_TURN = 'ttt_react_pvc_first_turn_v1';
 const ONLINE_FIRST_TURN_MODES = ['host', 'random', 'guest'];
 const PVP_FIRST_TURN_MODES = ['X', 'random', 'O'];
+const PVC_FIRST_TURN_MODES = ['X', 'random', 'O'];
 
 const createEmptyScores = () => ({ X: 0, O: 0, ties: 0 });
 
@@ -44,9 +46,13 @@ export default function App() {
   // Game Configuration State
   const [gameMode, setGameMode] = useState(() => localStorage.getItem(STORAGE_KEY_MODE) || 'pvc');
   const [aiDifficulty, setAiDifficulty] = useState(() => localStorage.getItem(STORAGE_KEY_DIFFICULTY) || 'unbeatable');
-  const [humanSymbol, setHumanSymbol] = useState('X');
+  const [pvcFirstTurn, setPvcFirstTurn] = useState(() => {
+    const stored = localStorage.getItem(STORAGE_KEY_PVC_FIRST_TURN);
+    return PVC_FIRST_TURN_MODES.includes(stored) ? stored : 'X';
+  });
   const [pvpFirstTurn, setPvpFirstTurn] = useState('X'); // 'X' | 'random' | 'O'
-  const aiSymbol = humanSymbol === 'X' ? 'O' : 'X';
+  const humanSymbol = 'X';
+  const aiSymbol = 'O';
 
   // Online Multiplayer State
   const [onlineState, setOnlineState] = useState('idle'); // 'idle' | 'hosting' | 'joining' | 'connected'
@@ -61,7 +67,17 @@ export default function App() {
 
   // Game Board & Play State
   const [board, setBoard] = useState(Array(9).fill(null));
-  const [currentPlayer, setCurrentPlayer] = useState('X');
+  const [currentPlayer, setCurrentPlayer] = useState(() => {
+    const initialMode = localStorage.getItem(STORAGE_KEY_MODE) || 'pvc';
+    if (initialMode === 'pvp') {
+      return resolveStarter(pvpFirstTurn);
+    }
+    if (initialMode === 'pvc') {
+      const storedPvc = localStorage.getItem(STORAGE_KEY_PVC_FIRST_TURN) || 'X';
+      return resolveStarter(storedPvc);
+    }
+    return 'X';
+  });
   const [isGameActive, setIsGameActive] = useState(true);
   const [winner, setWinner] = useState(null);
   const [winningLine, setWinningLine] = useState(null);
@@ -135,6 +151,8 @@ export default function App() {
   onlineFirstTurnRef.current = onlineFirstTurn;
   const pvpFirstTurnRef = useRef(pvpFirstTurn);
   pvpFirstTurnRef.current = pvpFirstTurn;
+  const pvcFirstTurnRef = useRef(pvcFirstTurn);
+  pvcFirstTurnRef.current = pvcFirstTurn;
   const hasAppliedInitialRoundConfigRef = useRef(false);
   const resultTimerRef = useRef(null);
   const emoteTimerRef = useRef(null);
@@ -389,7 +407,7 @@ export default function App() {
     setOnlineErrorMessage('');
     setGameMode('pvc');
     localStorage.setItem(STORAGE_KEY_MODE, 'pvc');
-    startRound();
+    startRound(resolveStarter(pvcFirstTurnRef.current));
   }, [startRound]);
 
   // Send Emote to Opponent
@@ -524,7 +542,7 @@ export default function App() {
       } else if (newMode === 'pvp') {
         startRound(resolveStarter(pvpFirstTurnRef.current));
       } else {
-        startRound('X');
+        startRound(resolveStarter(pvcFirstTurnRef.current));
       }
     }
   };
@@ -534,15 +552,6 @@ export default function App() {
     setAiDifficulty(newDiff);
     localStorage.setItem(STORAGE_KEY_DIFFICULTY, newDiff);
     sound.playClick();
-  };
-
-  // Human Symbol change handler
-  const handleSymbolChange = (newSymbol) => {
-    if (newSymbol !== humanSymbol) {
-      setHumanSymbol(newSymbol);
-      sound.playClick();
-      startRound();
-    }
   };
 
   // Sound toggle handler
@@ -573,12 +582,33 @@ export default function App() {
       startRound(resolveStarter(pvpFirstTurnRef.current));
       return;
     }
-    startRound('X');
+    startRound(resolveStarter(pvcFirstTurnRef.current));
   }, [gameMode, startRound]);
 
+  // Update who plays first in vs Computer mode ('X' | 'random' | 'O').
+  // Disallows editing once a round has started until the game ends.
+  const handlePvcFirstTurnChange = useCallback((nextMode) => {
+    if (!PVC_FIRST_TURN_MODES.includes(nextMode)) return;
+    if (isGameActiveRef.current && !boardRef.current.every(cell => cell === null)) return;
+
+    pvcFirstTurnRef.current = nextMode;
+    setPvcFirstTurn(nextMode);
+    try {
+      localStorage.setItem(STORAGE_KEY_PVC_FIRST_TURN, nextMode);
+    } catch {}
+    sound.playClick();
+
+    const isFreshBoard = isGameActiveRef.current && boardRef.current.every(cell => cell === null);
+    if (isFreshBoard) {
+      startRound(resolveStarter(nextMode));
+    }
+  }, [startRound]);
+
   // Update who plays first in 2-Player mode ('X' | 'random' | 'O').
+  // Disallows editing once a round has started until the game ends.
   const handlePvpFirstTurnChange = useCallback((nextMode) => {
     if (!PVP_FIRST_TURN_MODES.includes(nextMode)) return;
+    if (isGameActiveRef.current && !boardRef.current.every(cell => cell === null)) return;
 
     pvpFirstTurnRef.current = nextMode;
     setPvpFirstTurn(nextMode);
@@ -591,8 +621,10 @@ export default function App() {
   }, [startRound]);
 
   // Update who plays first in Online mode ('host' | 'random' | 'guest') and sync peer.
+  // Disallows editing once a round has started until the game ends.
   const handleOnlineFirstTurnChange = useCallback((nextMode) => {
     if (!ONLINE_FIRST_TURN_MODES.includes(nextMode)) return;
+    if (onlineState === 'connected' && isGameActiveRef.current && !boardRef.current.every(cell => cell === null)) return;
 
     onlineFirstTurnRef.current = nextMode;
     setOnlineFirstTurn(nextMode);
@@ -691,11 +723,12 @@ export default function App() {
           onModeChange={handleModeChange}
           aiDifficulty={aiDifficulty}
           onDifficultyChange={handleDifficultyChange}
-          humanSymbol={humanSymbol}
-          onSymbolChange={handleSymbolChange}
+          pvcFirstTurn={pvcFirstTurn}
+          onPvcFirstTurnChange={handlePvcFirstTurnChange}
           pvpFirstTurn={pvpFirstTurn}
           onPvpFirstTurnChange={handlePvpFirstTurnChange}
           isRoundFresh={isRoundFresh}
+          isGameActive={isGameActive}
         />
 
         {/* Online Room Management Panel */}
@@ -707,6 +740,7 @@ export default function App() {
             firstTurnMode={onlineFirstTurn}
             firstPlayerThisRound={onlineStarter}
             isRoundFresh={isRoundFresh}
+            isGameActive={isGameActive}
             onFirstTurnChange={handleOnlineFirstTurnChange}
             onHostRoom={handleHostRoom}
             onJoinRoom={handleJoinRoom}

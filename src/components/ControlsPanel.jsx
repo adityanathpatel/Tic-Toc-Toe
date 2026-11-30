@@ -1,6 +1,12 @@
 import React from 'react';
 import FirstTurnSelector from './FirstTurnSelector';
 
+const PVC_FIRST_TURN_OPTIONS = [
+  { id: 'X', label: 'You (X)' },
+  { id: 'random', label: 'Random' },
+  { id: 'O', label: 'Computer (O)' }
+];
+
 const PVP_FIRST_TURN_OPTIONS = [
   { id: 'X', label: 'Player 1 (X)' },
   { id: 'random', label: 'Random' },
@@ -12,12 +18,14 @@ export default function ControlsPanel({
   onModeChange,
   aiDifficulty,
   onDifficultyChange,
-  humanSymbol,
-  onSymbolChange,
+  pvcFirstTurn = 'X',
+  onPvcFirstTurnChange,
   pvpFirstTurn = 'X',
   onPvpFirstTurnChange,
-  isRoundFresh = true
+  isRoundFresh = true,
+  isGameActive = true
 }) {
+  const isGameInProgress = isGameActive && !isRoundFresh;
   return (
     <section className="controls-panel" aria-label="Game settings">
       {/* Game Mode */}
@@ -95,43 +103,50 @@ export default function ControlsPanel({
         </div>
       )}
 
-      {/* Side Selection (only in PvC) */}
+      {/* First Turn Selection (in vs Computer mode) */}
       {gameMode === 'pvc' && (
-        <div className="control-group" id="sideSelectionGroup">
-          <label className="control-label">Your Symbol</label>
-          <div className="pill-group symbol-picker" role="radiogroup" aria-label="Select Player Symbol">
-            <button
-              type="button"
-              id="chooseXBtn"
-              className={`symbol-btn ${humanSymbol === 'X' ? 'active' : ''}`}
-              role="radio"
-              aria-checked={humanSymbol === 'X'}
-              onClick={() => onSymbolChange('X')}
-            >
-              <span className="sym x-sym">X</span>
-              <span className="subtext">Goes First</span>
-            </button>
-            <button
-              type="button"
-              id="chooseOBtn"
-              className={`symbol-btn ${humanSymbol === 'O' ? 'active' : ''}`}
-              role="radio"
-              aria-checked={humanSymbol === 'O'}
-              onClick={() => onSymbolChange('O')}
-            >
-              <span className="sym o-sym">O</span>
-              <span className="subtext">Goes Second</span>
-            </button>
+        <div className="control-group pvc-first-turn-group" id="pvcFirstTurnGroup">
+          <div className="pvc-first-turn-label-col">
+            <span className="control-label" id="pvcFirstTurnLabel">Play First</span>
+            {isGameInProgress ? (
+              <span className="first-turn-hint locked">Locked until game ends</span>
+            ) : (
+              <span className="first-turn-hint">
+                {pvcFirstTurn === 'random'
+                  ? 'Randomly picks You or Computer'
+                  : pvcFirstTurn === 'O'
+                    ? 'Computer (O) plays first'
+                    : 'You (X) play first'}
+              </span>
+            )}
           </div>
+          <FirstTurnSelector
+            labelId="pvcFirstTurnLabel"
+            value={pvcFirstTurn}
+            options={PVC_FIRST_TURN_OPTIONS}
+            onChange={onPvcFirstTurnChange}
+            canReroll={isRoundFresh}
+            disabled={isGameInProgress}
+            idPrefix="pvcFirstTurn"
+          />
         </div>
       )}
-      {/* First Turn Selection (only in 2-Player local mode) */}
+
+      {/* First Turn Selection (in 2-Player local mode) */}
       {gameMode === 'pvp' && (
         <div className="control-group pvp-first-turn-group" id="pvpFirstTurnGroup">
           <div className="pvp-first-turn-label-col">
             <span className="control-label" id="pvpFirstTurnLabel">Play First</span>
-            {!isRoundFresh && (
-              <span className="first-turn-hint">Applies next round</span>
+            {isGameInProgress ? (
+              <span className="first-turn-hint locked">Locked until game ends</span>
+            ) : (
+              <span className="first-turn-hint">
+                {pvpFirstTurn === 'random'
+                  ? 'Randomly picks Player 1 or 2'
+                  : pvpFirstTurn === 'O'
+                    ? 'Player 2 (O) plays first'
+                    : 'Player 1 (X) plays first'}
+              </span>
             )}
           </div>
           <FirstTurnSelector
@@ -140,6 +155,7 @@ export default function ControlsPanel({
             options={PVP_FIRST_TURN_OPTIONS}
             onChange={onPvpFirstTurnChange}
             canReroll={isRoundFresh}
+            disabled={isGameInProgress}
             idPrefix="pvpFirstTurn"
           />
         </div>

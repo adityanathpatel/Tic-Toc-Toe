@@ -10,7 +10,8 @@ export default function ResultModal({
   humanSymbol,
   onPlayAgain,
   onClose,
-  onEndGame
+  onEndGame,
+  onPreviewBoard
 }) {
   const canvasRef = useRef(null);
   const confettiRef = useRef(null);
@@ -151,8 +152,17 @@ export default function ResultModal({
               End Game
             </button>
           )}
-          <button id="modalCloseBtn" className="modal-btn close-btn" onClick={onClose}>
-            Review Board
+          <button
+            id="modalPreviewBtn"
+            className="modal-btn close-btn"
+            onClick={onPreviewBoard || onClose}
+            title="Preview board layout"
+          >
+            <svg className="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            Preview Board
           </button>
         </div>
       </div>

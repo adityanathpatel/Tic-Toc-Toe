@@ -11,7 +11,7 @@ import ResultModal from './components/ResultModal';
 import HelpModal from './components/HelpModal';
 import OnlineLeaderboardModal from './components/OnlineLeaderboardModal';
 import LiveBackground from './components/LiveBackground';
-import { checkWin, checkDraw, getBestMove } from './utils/minimax';
+import { checkWin, checkDraw, getBestMove, getTimeoutAutoMove } from './utils/minimax';
 import { sound } from './utils/sound';
 import { OnlineSession, generateRoomCode } from './utils/online';
 import './App.css';
@@ -139,6 +139,12 @@ export default function App() {
   const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
   const [isLeaderboardModalOpen, setIsLeaderboardModalOpen] = useState(false);
   const [onlineOpponentExited, setOnlineOpponentExited] = useState(false);
+  const [isPreviewingBoard, setIsPreviewingBoard] = useState(false);
+
+  // Turn Timer State: 10-second countdown per move
+  const [turnTimeRemaining, setTurnTimeRemaining] = useState(10);
+  const turnTimerIntervalRef = useRef(null);
+  const turnTimeRemainingRef = useRef(10);
 
   // Derived Gameplay Values (declared after all useState hooks to avoid TDZ issues)
   // Online roles deterministically assign Host = X (first) and Guest = O (second).
@@ -177,6 +183,10 @@ export default function App() {
   const hasAppliedInitialRoundConfigRef = useRef(false);
   const resultTimerRef = useRef(null);
   const emoteTimerRef = useRef(null);
+  const winnerRef = useRef(winner);
+  winnerRef.current = winner;
+  const isDrawRef = useRef(isDraw);
+  isDrawRef.current = isDraw;
 
   // Persist per-mode local scores
   useEffect(() => {
@@ -217,6 +227,9 @@ export default function App() {
     setIsDraw(false);
     setIsAiThinking(false);
     setIsResultModalOpen(false);
+    setIsPreviewingBoard(false);
+    setTurnTimeRemaining(10);
+    turnTimeRemainingRef.current = 10;
   }, []);
 
   // Increment a score key ('X' | 'O' | 'ties') for the currently active game mode.
@@ -292,6 +305,8 @@ export default function App() {
     const nextPlayer = player === 'X' ? 'O' : 'X';
     currentPlayerRef.current = nextPlayer;
     setCurrentPlayer(nextPlayer);
+    setTurnTimeRemaining(10);
+    turnTimeRemainingRef.current = 10;
   }, [incrementScore, scheduleResultModal]);
 
   // Handle incoming P2P payloads with defensive turn & bounds validation.
@@ -499,6 +514,13 @@ export default function App() {
     setIsResultModalOpen(false);
     setIsLeaderboardModalOpen(false);
     setOnlineOpponentExited(false);
+    setIsPreviewingBoard(false);
+    setTurnTimeRemaining(10);
+    turnTimeRemainingRef.current = 10;
+    if (turnTimerIntervalRef.current) {
+      clearInterval(turnTimerIntervalRef.current);
+      turnTimerIntervalRef.current = null;
+    }
 
     // Reset scores upon ending game
     if (gameModeRef.current === 'online') {
@@ -536,6 +558,64 @@ export default function App() {
     }
   }, [onlineState]);
 
+  // Emergency auto-move when the 10-second turn timer expires.
+  // Employs getTimeoutAutoMove: blocks immediate loss and avoids blunder moves,
+  // then picks randomly among safe candidates ("taking care not to defeat").
+  const triggerTimeoutAutoMove = useCallback(() => {
+    if (!isGameActiveRef.current || !isGameStartedRef.current) return;
+
+    const currentBoard = boardRef.current;
+    const currentSymbol = currentPlayerRef.current;
+    const oppSymbol = currentSymbol === 'X' ? 'O' : 'X';
+
+    // In online mode, only the active player's client executes and broadcasts the move
+    if (gameModeRef.current === 'online') {
+      if (currentSymbol !== activeHumanSymbolRef.current) {
+        return;
+      }
+    }
+
+    const autoIndex = getTimeoutAutoMove(currentBoard, currentSymbol, oppSymbol);
+    if (autoIndex === -1 || autoIndex === null || currentBoard[autoIndex] !== null) return;
+
+    sound.playTone(420, 'triangle', 0.2, 0.22);
+
+    if (gameModeRef.current === 'online') {
+      onlineSessionRef.current?.send({
+        type: 'MOVE',
+        index: autoIndex,
+        symbol: currentSymbol
+      });
+    }
+
+    executeMove(autoIndex, currentSymbol);
+  }, [executeMove]);
+
+  // Preview Board handler: closes dialogs so user can examine the board with floating action bar
+  const handlePreviewBoard = useCallback(() => {
+    sound.playClick();
+    setIsResultModalOpen(false);
+    setIsLeaderboardModalOpen(false);
+    setIsPreviewingBoard(true);
+  }, []);
+
+  // Back to Game handler: returns smoothly to active gameplay or re-opens result dialog if round finished
+  const handleBackToGame = useCallback(() => {
+    sound.playClick();
+    setIsPreviewingBoard(false);
+    setIsLeaderboardModalOpen(false);
+
+    if (!isGameActiveRef.current && (winnerRef.current || isDrawRef.current)) {
+      setIsResultModalOpen(true);
+    }
+  }, []);
+
+  // Show Leaderboard handler
+  const handleShowLeaderboard = useCallback(() => {
+    sound.playClick();
+    setIsLeaderboardModalOpen(true);
+  }, []);
+
   // Handle cell interaction
   const handleCellClick = useCallback((index) => {
     if (!isGameStartedRef.current || !isGameActiveRef.current) {
@@ -570,6 +650,73 @@ export default function App() {
 
     executeMove(index, currentPlayer);
   }, [gameMode, onlineState, currentPlayer, activeHumanSymbol, isAiThinking, executeMove]);
+
+  // 10-second turn timer countdown & auto-move orchestrator
+  useEffect(() => {
+    const isTimerActive = (
+      isGameStarted &&
+      isGameActive &&
+      !isAiThinking &&
+      !isResultModalOpen &&
+      !isLeaderboardModalOpen &&
+      !isHelpModalOpen &&
+      !isPreviewingBoard &&
+      (gameMode !== 'pvc' || currentPlayer === humanSymbol) &&
+      (gameMode !== 'online' || onlineState === 'connected')
+    );
+
+    if (!isTimerActive) {
+      if (turnTimerIntervalRef.current) {
+        clearInterval(turnTimerIntervalRef.current);
+        turnTimerIntervalRef.current = null;
+      }
+      return;
+    }
+
+    // Reset countdown to 10s on turn switch
+    setTurnTimeRemaining(10);
+    turnTimeRemainingRef.current = 10;
+
+    turnTimerIntervalRef.current = setInterval(() => {
+      setTurnTimeRemaining((prev) => {
+        const next = prev - 1;
+        turnTimeRemainingRef.current = next;
+
+        // Subtle audio warning during last 3 seconds
+        if (next <= 3 && next > 0) {
+          sound.playTone(850, 'sine', 0.04, 0.08);
+        }
+
+        if (next <= 0) {
+          clearInterval(turnTimerIntervalRef.current);
+          turnTimerIntervalRef.current = null;
+          triggerTimeoutAutoMove();
+          return 0;
+        }
+        return next;
+      });
+    }, 1000);
+
+    return () => {
+      if (turnTimerIntervalRef.current) {
+        clearInterval(turnTimerIntervalRef.current);
+        turnTimerIntervalRef.current = null;
+      }
+    };
+  }, [
+    isGameStarted,
+    isGameActive,
+    isAiThinking,
+    isResultModalOpen,
+    isLeaderboardModalOpen,
+    isHelpModalOpen,
+    isPreviewingBoard,
+    currentPlayer,
+    gameMode,
+    humanSymbol,
+    onlineState,
+    triggerTimeoutAutoMove
+  ]);
 
   // Check room query parameter or restored online mode on load
   useEffect(() => {
@@ -920,21 +1067,76 @@ export default function App() {
                   </span>
                 )}
               </div>
-              <button
-                type="button"
-                id="headerEndGameBtn"
-                className="end-game-quick-btn"
-                onClick={handleEndGame}
-                title="End game and return to setup menu"
-              >
-                <svg className="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                  <polyline points="16 17 21 12 16 7"></polyline>
-                  <line x1="21" y1="12" x2="9" y2="12"></line>
-                </svg>
-                <span>End Game</span>
-              </button>
+              <div className="active-match-header-actions">
+                <button
+                  type="button"
+                  id="headerLeaderboardBtn"
+                  className="leaderboard-quick-btn"
+                  onClick={handleShowLeaderboard}
+                  title="View Match Leaderboard & Standings"
+                >
+                  <svg className="btn-icon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z" />
+                  </svg>
+                  <span>Leaderboard</span>
+                </button>
+                <button
+                  type="button"
+                  id="headerEndGameBtn"
+                  className="end-game-quick-btn"
+                  onClick={handleEndGame}
+                  title="End game and return to setup menu"
+                >
+                  <svg className="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <polyline points="16 17 21 12 16 7"></polyline>
+                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                  </svg>
+                  <span>End Game</span>
+                </button>
+              </div>
             </div>
+
+            {/* Preview Board Floating Banner */}
+            {isPreviewingBoard && (
+              <div className="preview-board-banner" role="status">
+                <div className="preview-banner-info">
+                  <span className="preview-banner-dot" aria-hidden="true"></span>
+                  <span className="preview-banner-text">Previewing Board</span>
+                </div>
+                <div className="preview-banner-actions">
+                  <button
+                    type="button"
+                    id="previewShowLeaderboardBtn"
+                    className="preview-action-btn leaderboard-action"
+                    onClick={handleShowLeaderboard}
+                  >
+                    🏆 Show Leaderboard
+                  </button>
+                  <button
+                    type="button"
+                    id="previewBackToGameBtn"
+                    className="preview-action-btn back-action"
+                    onClick={handleBackToGame}
+                  >
+                    ◀ Back to Game
+                  </button>
+                  {!isGameActive && (
+                    <button
+                      type="button"
+                      id="previewPlayAgainBtn"
+                      className="preview-action-btn play-again-action"
+                      onClick={() => {
+                        setIsPreviewingBoard(false);
+                        handleRestartRound();
+                      }}
+                    >
+                      ▶ Play Again
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Online Live Card (when playing online) */}
             {gameMode === 'online' && (
@@ -976,6 +1178,17 @@ export default function App() {
               gameMode={gameMode}
               humanSymbol={activeHumanSymbol}
               opponentExited={onlineOpponentExited}
+              turnTimeRemaining={turnTimeRemaining}
+              showTimer={
+                isGameStarted &&
+                isGameActive &&
+                !isAiThinking &&
+                !isResultModalOpen &&
+                !isLeaderboardModalOpen &&
+                !isPreviewingBoard &&
+                (gameMode !== 'pvc' || currentPlayer === humanSymbol) &&
+                (gameMode !== 'online' || onlineState === 'connected')
+              }
             />
 
             <GameBoard
@@ -994,6 +1207,7 @@ export default function App() {
               onRestart={handleRestartRound}
               onResetScores={handleResetScores}
               onEndGame={handleEndGame}
+              onShowLeaderboard={handleShowLeaderboard}
             />
           </div>
         )}
@@ -1008,6 +1222,7 @@ export default function App() {
         humanSymbol={activeHumanSymbol}
         onPlayAgain={handleRestartRound}
         onEndGame={handleEndGame}
+        onPreviewBoard={handlePreviewBoard}
         onClose={() => setIsResultModalOpen(false)}
       />
 
@@ -1019,10 +1234,13 @@ export default function App() {
       <OnlineLeaderboardModal
         isOpen={isLeaderboardModalOpen}
         scores={activeScores}
+        gameMode={gameMode}
         role={onlineRole}
         humanSymbol={activeHumanSymbol}
         roomCode={roomCode}
         opponentExited={onlineOpponentExited}
+        onBackToGame={handleBackToGame}
+        onPreviewBoard={handlePreviewBoard}
         onExitGame={handleEndGame}
         onClose={() => setIsLeaderboardModalOpen(false)}
       />

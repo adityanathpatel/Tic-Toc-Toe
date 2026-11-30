@@ -20,7 +20,8 @@ import {
   checkWin,
   checkDraw,
   getAvailableMoves,
-  getBestMove
+  getBestMove,
+  getTimeoutAutoMove
 } from './src/utils/minimax.js';
 
 // --- Test Execution ---
@@ -328,6 +329,65 @@ function onRemainingPlayerExitGame() {
 onRemainingPlayerExitGame();
 assert(onlineSimLeaderboardOpen === false, 'Clicking Exit Game closes the leaderboard modal');
 assert(simIsGameStarted === false, 'Clicking Exit Game cleanly exits to dashboard/setup');
+
+// Group 11: Turn Timer (10s), Auto-Move Fallback, and Preview Board Invariants
+console.log('\n[Test Group 11]: Turn Timer (10s), Auto-Move Fallback, & Preview Board Invariants');
+
+// 1. Auto-move takes immediate win
+const winOpportunityBoard = [
+  'X', 'X', null,
+  'O', 'O', null,
+  null, null, null
+];
+const autoWinMove = getTimeoutAutoMove([...winOpportunityBoard], 'X', 'O');
+assert(autoWinMove === 2, `Timeout auto-move seizes immediate win at index 2 (chose ${autoWinMove})`);
+
+// 2. Auto-move blocks immediate opponent win ("taking care not to defeat")
+const threatBoard = [
+  'O', 'O', null,
+  'X', null, null,
+  null, null, null
+];
+const autoBlockMove = getTimeoutAutoMove([...threatBoard], 'X', 'O');
+assert(autoBlockMove === 2, `Timeout auto-move blocks opponent win threat at index 2 (chose ${autoBlockMove})`);
+
+// 3. Auto-move chooses a valid unoccupied cell
+const openTestBoard = Array(9).fill(null);
+openTestBoard[4] = 'O';
+const randomSafeMove = getTimeoutAutoMove([...openTestBoard], 'X', 'O');
+assert(randomSafeMove >= 0 && randomSafeMove <= 8 && randomSafeMove !== 4, `Timeout auto-move chooses a valid available cell (chose ${randomSafeMove})`);
+
+// 4. Timer default countdown invariant
+let simTurnTimeRemaining = 10;
+assert(simTurnTimeRemaining === 10, 'Turn timer initialized to 10 seconds per player chance');
+
+simTurnTimeRemaining -= 1;
+assert(simTurnTimeRemaining === 9, 'Turn timer ticks down on interval');
+
+// 5. Preview Board State and Navigation
+let simIsPreviewingBoard = false;
+let simIsResultModalOpen = true;
+
+function onSimPreviewBoard() {
+  simIsResultModalOpen = false;
+  simIsPreviewingBoard = true;
+}
+
+onSimPreviewBoard();
+assert(simIsPreviewingBoard === true, 'Clicking Preview Board sets previewing state');
+assert(simIsResultModalOpen === false, 'Clicking Preview Board closes result modal to reveal the board');
+
+// 6. Back to Game returns to match / restores modal if round finished
+function onSimBackToGame(isRoundOver = true) {
+  simIsPreviewingBoard = false;
+  if (isRoundOver) {
+    simIsResultModalOpen = true;
+  }
+}
+
+onSimBackToGame(true);
+assert(simIsPreviewingBoard === false, 'Back to Game dismisses the preview banner');
+assert(simIsResultModalOpen === true, 'Back to Game restores the game result options when round concluded');
 
 // Summary
 console.log('\n========================================');

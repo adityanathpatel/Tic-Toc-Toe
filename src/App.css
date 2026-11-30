@@ -761,6 +761,67 @@
 }
 
 /* ==========================================================================
+   Turn Timer Chip
+   ========================================================================== */
+.turn-timer-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-full);
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  margin-left: 0.35rem;
+  transition: all var(--transition-fast);
+}
+
+.turn-timer-chip .timer-svg {
+  width: 13px;
+  height: 13px;
+}
+
+.turn-timer-chip.timer-normal {
+  background: rgba(0, 242, 254, 0.12);
+  border: 1px solid rgba(0, 242, 254, 0.45);
+  color: var(--x-primary);
+  box-shadow: 0 0 10px rgba(0, 242, 254, 0.25);
+}
+
+.turn-timer-chip.timer-warning {
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  color: #fbbf24;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.3);
+  animation: pulseTimerWarning 1.2s infinite alternate ease-in-out;
+}
+
+.turn-timer-chip.timer-danger {
+  background: rgba(239, 68, 68, 0.2);
+  border: 1px solid rgba(239, 68, 68, 0.75);
+  color: #ef4444;
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.55);
+  animation: pulseTimerDanger 0.6s infinite alternate ease-in-out;
+}
+
+@keyframes pulseTimerWarning {
+  0% { transform: scale(0.97); }
+  100% { transform: scale(1.04); }
+}
+
+@keyframes pulseTimerDanger {
+  0% {
+    transform: scale(0.96);
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.4);
+  }
+  100% {
+    transform: scale(1.06);
+    box-shadow: 0 0 18px rgba(239, 68, 68, 0.8);
+  }
+}
+
+/* ==========================================================================
    Game Board
    ========================================================================== */
 .board-wrapper {
@@ -3287,6 +3348,173 @@
   color: #ffffff;
   box-shadow: 0 0 10px rgba(239, 68, 68, 0.25);
   transform: translateY(-1px);
+}
+
+.active-match-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.leaderboard-quick-btn {
+  background: rgba(251, 191, 36, 0.1);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  color: #fbbf24;
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.leaderboard-quick-btn:hover {
+  background: rgba(251, 191, 36, 0.22);
+  border-color: rgba(251, 191, 36, 0.55);
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.25);
+  transform: translateY(-1px);
+}
+
+.leaderboard-quick-btn .btn-icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* ==========================================================================
+   Floating Preview Board Banner
+   ========================================================================== */
+.preview-board-banner {
+  width: 100%;
+  max-width: var(--board-max-size);
+  margin: 0 auto 0.55rem auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.95rem;
+  background: linear-gradient(135deg, rgba(14, 22, 40, 0.95) 0%, rgba(20, 30, 55, 0.95) 100%);
+  border: 1px solid rgba(0, 242, 254, 0.45);
+  border-radius: var(--radius-md);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 18px rgba(0, 242, 254, 0.2);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  animation: bannerSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  flex-wrap: wrap;
+}
+
+@keyframes bannerSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.preview-banner-info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.preview-banner-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--x-primary);
+  box-shadow: 0 0 8px var(--x-primary);
+  animation: pulseDot 1.4s infinite ease-in-out;
+}
+
+.preview-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.preview-action-btn {
+  font-family: var(--font-body);
+  font-size: 0.785rem;
+  font-weight: 700;
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  transition: all var(--transition-fast);
+  border: 1px solid transparent;
+}
+
+.preview-action-btn.leaderboard-action {
+  background: rgba(251, 191, 36, 0.15);
+  border-color: rgba(251, 191, 36, 0.4);
+  color: #fbbf24;
+}
+
+.preview-action-btn.leaderboard-action:hover {
+  background: rgba(251, 191, 36, 0.25);
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.3);
+  transform: translateY(-1px);
+}
+
+.preview-action-btn.back-action {
+  background: linear-gradient(135deg, rgba(0, 242, 254, 0.2) 0%, rgba(16, 185, 129, 0.2) 100%);
+  border-color: rgba(0, 242, 254, 0.5);
+  color: #ffffff;
+}
+
+.preview-action-btn.back-action:hover {
+  background: linear-gradient(135deg, rgba(0, 242, 254, 0.35) 0%, rgba(16, 185, 129, 0.35) 100%);
+  box-shadow: 0 0 12px rgba(0, 242, 254, 0.35);
+  transform: translateY(-1px);
+}
+
+.preview-action-btn.play-again-action {
+  background: rgba(168, 85, 247, 0.18);
+  border-color: rgba(168, 85, 247, 0.45);
+  color: #c084fc;
+}
+
+.preview-action-btn.play-again-action:hover {
+  background: rgba(168, 85, 247, 0.3);
+  box-shadow: 0 0 10px rgba(168, 85, 247, 0.3);
+  transform: translateY(-1px);
+}
+
+.modal-btn.back-to-game-btn {
+  background: linear-gradient(135deg, rgba(0, 242, 254, 0.25) 0%, rgba(16, 185, 129, 0.25) 100%);
+  border: 1px solid rgba(0, 242, 254, 0.6);
+  color: #ffffff;
+  box-shadow: 0 4px 18px rgba(0, 242, 254, 0.25);
+  font-weight: 800;
+}
+
+.modal-btn.back-to-game-btn:hover {
+  background: linear-gradient(135deg, rgba(0, 242, 254, 0.4) 0%, rgba(16, 185, 129, 0.4) 100%);
+  box-shadow: 0 6px 24px rgba(0, 242, 254, 0.45);
+  transform: translateY(-2px);
+}
+
+.live-badge-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--x-primary);
+  box-shadow: 0 0 8px var(--x-primary);
+  animation: pulseDot 1.4s infinite ease-in-out;
 }
 
 .action-btn.exit-btn {

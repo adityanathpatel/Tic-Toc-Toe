@@ -8,7 +8,9 @@ export default function StatusIndicator({
   isDraw,
   gameMode,
   humanSymbol,
-  opponentExited = false
+  opponentExited = false,
+  turnTimeRemaining = 10,
+  showTimer = false
 }) {
   let statusText = '';
   let dotClass = 'turn-dot';
@@ -141,6 +143,21 @@ export default function StatusIndicator({
             statusText
           )}
         </span>
+
+        {showTimer && typeof turnTimeRemaining === 'number' && (
+          <div
+            className={`turn-timer-chip ${turnTimeRemaining <= 3 ? 'timer-danger' : turnTimeRemaining <= 5 ? 'timer-warning' : 'timer-normal'}`}
+            id="turnTimerChip"
+            aria-label={`Time remaining: ${turnTimeRemaining} seconds`}
+            title={`Time to make a move: ${turnTimeRemaining}s`}
+          >
+            <svg className="timer-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <span className="timer-digits">{turnTimeRemaining}s</span>
+          </div>
+        )}
       </div>
     </div>
   );

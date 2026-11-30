@@ -168,3 +168,39 @@ export function getBestMove(board, aiSymbol, humanSymbol, difficulty = 'unbeatab
 
   return optimalMoves[Math.floor(Math.random() * optimalMoves.length)];
 }
+
+/**
+ * Selects an emergency move for a player when their 10-second turn timer expires:
+ * 1. Takes an immediate win if available.
+ * 2. Blocks any immediate opponent winning threat ("taking care not to defeat").
+ * 3. Filters out blunders that immediately hand the opponent an open winning line.
+ * 4. Chooses randomly among safe candidate moves so moves vary while preserving defense.
+ */
+export function getTimeoutAutoMove(board, currentSymbol, opponentSymbol) {
+  const availableMoves = getAvailableMoves(board);
+  if (availableMoves.length === 0) return -1;
+
+  // 1. Immediate Win
+  const immediateWin = findImmediateMove(board, currentSymbol);
+  if (immediateWin !== null) return immediateWin;
+
+  // 2. Urgent Defense: Block immediate opponent win
+  const immediateBlock = findImmediateMove(board, opponentSymbol);
+  if (immediateBlock !== null) return immediateBlock;
+
+  // 3. Filter for safe moves (avoid moves where opponent gets an immediate winning line)
+  const safeMoves = [];
+  for (let move of availableMoves) {
+    board[move] = currentSymbol;
+    const oppWin = findImmediateMove(board, opponentSymbol);
+    board[move] = null;
+    if (oppWin === null) {
+      safeMoves.push(move);
+    }
+  }
+
+  const pool = safeMoves.length > 0 ? safeMoves : availableMoves;
+
+  // 4. Random choice among safe candidate moves
+  return pool[Math.floor(Math.random() * pool.length)];
+}

@@ -3,7 +3,11 @@ import { sound } from '../utils/sound';
 
 export default function ModeSelector({ selectedMode, onSelectMode }) {
   const handleCardClick = (mode) => {
-    sound.play('click');
+    try {
+      sound.playClick();
+    } catch {
+      // Audio autoplay policy fallback
+    }
     onSelectMode(mode);
   };
 

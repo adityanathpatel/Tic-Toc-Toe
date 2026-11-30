@@ -2914,6 +2914,14 @@
   min-height: 185px;
   color: var(--text-main);
   text-decoration: none;
+  width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mode-square-card * {
+  pointer-events: none;
 }
 
 .mode-square-card:hover {

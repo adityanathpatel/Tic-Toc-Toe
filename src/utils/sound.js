@@ -83,6 +83,20 @@ class SoundSynthesizer {
   playError() {
     this.playTone(180, 'sawtooth', 0.12, 0.15);
   }
+
+  play(type = 'click') {
+    if (type === 'click') {
+      this.playClick();
+    } else if (type === 'error') {
+      this.playError();
+    } else if (type === 'win') {
+      this.playWin();
+    } else if (type === 'tie') {
+      this.playTie();
+    } else {
+      this.playClick();
+    }
+  }
 }
 
 export const sound = new SoundSynthesizer();

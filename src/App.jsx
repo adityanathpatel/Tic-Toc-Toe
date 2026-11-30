@@ -424,7 +424,7 @@ export default function App() {
     startRound(starter);
   }, [gameMode, startRound]);
 
-  // End Game handler (exits active match and returns cleanly to setup screen)
+  // End Game handler (exits active match, resets match scores, and returns cleanly to setup screen)
   const handleEndGame = useCallback(() => {
     sound.playClick();
     if (onlineSessionRef.current) {
@@ -445,6 +445,18 @@ export default function App() {
       resultTimerRef.current = null;
     }
     setIsResultModalOpen(false);
+
+    // Reset scores upon ending game
+    if (gameModeRef.current === 'online') {
+      setOnlineScores(createEmptyScores());
+    } else {
+      const bucket = gameModeRef.current === 'pvp' ? 'pvp' : 'pvc';
+      setScoresByMode(prev => ({
+        ...prev,
+        [bucket]: createEmptyScores()
+      }));
+    }
+
     const emptyBoard = Array(9).fill(null);
     boardRef.current = emptyBoard;
     setBoard(emptyBoard);

@@ -224,6 +224,7 @@ console.log('\n[Test Group 9]: Setup Phase vs In-Game & End Game Invariants');
 let simIsGameStarted = false;
 let simIsGameActive = false;
 let simBoard = Array(9).fill(null);
+let simScores = { X: 2, O: 1, ties: 1 };
 
 assert(simIsGameStarted === false, 'On app startup, game is in Setup phase (not directly gaming)');
 const canPlayInSetup = simIsGameStarted && simIsGameActive;
@@ -250,12 +251,14 @@ function simulateEndGame() {
   simIsGameStarted = false;
   simIsGameActive = false;
   simBoard = Array(9).fill(null);
+  simScores = { X: 0, O: 0, ties: 0 };
 }
 
 simulateEndGame();
 assert(simIsGameStarted === false, 'Clicking End Game transitions state back to Setup screen');
 assert(simIsGameActive === false, 'Clicking End Game deactivates round');
 assert(simBoard.every(c => c === null), 'Clicking End Game resets board to empty for fresh setup');
+assert(simScores.X === 0 && simScores.O === 0 && simScores.ties === 0, 'Clicking End Game resets match scores to zero');
 
 // Summary
 console.log('\n========================================');

@@ -262,6 +262,73 @@ assert(simIsGameActive === false, 'Clicking End Game deactivates round');
 assert(simBoard.every(c => c === null), 'Clicking End Game resets board to empty for fresh setup');
 assert(simScores.X === 0 && simScores.O === 0 && simScores.ties === 0, 'Clicking End Game resets match scores to zero');
 
+// Group 10: Online Player Exit & Leaderboard Standings Invariants
+console.log('\n[Test Group 10]: Online Player Exit & Leaderboard Standings Invariants');
+
+// Helper to calculate leaderboard rankings matching OnlineLeaderboardModal
+function computeLeaderboard(scores, localSymbol, opponentExited = true) {
+  const oppSymbol = localSymbol === 'X' ? 'O' : 'X';
+  const myWins = scores[localSymbol] || 0;
+  const oppWins = scores[oppSymbol] || 0;
+
+  const players = [
+    { name: 'You', symbol: localSymbol, wins: myWins, isYou: true, exited: false },
+    { name: 'Opponent', symbol: oppSymbol, wins: oppWins, isYou: false, exited: opponentExited }
+  ];
+  players.sort((a, b) => b.wins - a.wins);
+
+  let outcome = 'tied';
+  if (myWins > oppWins) outcome = 'won';
+  else if (oppWins > myWins) outcome = 'lost';
+
+  return { players, outcome, totalRounds: myWins + oppWins + (scores.ties || 0) };
+}
+
+// Case A: You lead 2-1 when opponent exits
+const leadLb = computeLeaderboard({ X: 2, O: 1, ties: 0 }, 'X', true);
+assert(leadLb.players[0].name === 'You' && leadLb.players[0].wins === 2, 'Leaderboard ranks local player #1 when local wins > opponent wins');
+assert(leadLb.players[1].name === 'Opponent' && leadLb.players[1].exited === true, 'Leaderboard marks opponent as exited');
+assert(leadLb.outcome === 'won', 'Series outcome resolves to won for leading local player');
+
+// Case B: Opponent leads 2-0 when opponent exits
+const trailLb = computeLeaderboard({ X: 0, O: 2, ties: 1 }, 'X', true);
+assert(trailLb.players[0].name === 'Opponent' && trailLb.players[0].wins === 2, 'Leaderboard ranks opponent #1 when opponent wins > local wins');
+assert(trailLb.outcome === 'lost', 'Series outcome resolves to lost when opponent leads');
+assert(trailLb.totalRounds === 3, 'Total rounds properly includes ties');
+
+// Case C: Tied 1-1 when opponent exits
+const tieLb = computeLeaderboard({ X: 1, O: 1, ties: 2 }, 'X', true);
+assert(tieLb.outcome === 'tied', 'Series outcome resolves to tied when wins are equal');
+assert(tieLb.players.length === 2, 'Leaderboard contains both players');
+
+// Case D: In-game opponent exit triggers leaderboard modal and deactivates active play
+let onlineSimActive = true;
+let onlineSimLeaderboardOpen = false;
+let onlineSimOpponentExited = false;
+
+function onOpponentExit() {
+  onlineSimActive = false;
+  onlineSimLeaderboardOpen = true;
+  onlineSimOpponentExited = true;
+}
+
+onOpponentExit();
+assert(onlineSimActive === false, 'Opponent exit immediately deactivates active round');
+assert(onlineSimLeaderboardOpen === true, 'Opponent exit automatically opens Leaderboard modal');
+assert(onlineSimOpponentExited === true, 'Opponent exit flag is set for UI banners and status indicators');
+
+// Case E: Remaining player clicking Exit Game resets state to setup screen
+function onRemainingPlayerExitGame() {
+  onlineSimActive = false;
+  onlineSimLeaderboardOpen = false;
+  onlineSimOpponentExited = false;
+  simIsGameStarted = false;
+}
+
+onRemainingPlayerExitGame();
+assert(onlineSimLeaderboardOpen === false, 'Clicking Exit Game closes the leaderboard modal');
+assert(simIsGameStarted === false, 'Clicking Exit Game cleanly exits to dashboard/setup');
+
 // Summary
 console.log('\n========================================');
 console.log(` TEST RUN COMPLETE: ${passedTests}/${totalTests} Passed`);

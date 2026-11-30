@@ -159,7 +159,7 @@ export class OnlineSession {
 
     conn.on('close', () => {
       if (this.connection !== conn) return;
-      this.markDisconnected();
+      this.markDisconnected('connection_closed');
     });
 
     conn.on('error', (err) => {
@@ -200,8 +200,8 @@ export class OnlineSession {
       return;
     }
 
-    if (payload.type === 'DISCONNECT') {
-      this.markDisconnected();
+    if (payload.type === 'DISCONNECT' || payload.type === 'PLAYER_EXIT') {
+      this.markDisconnected(payload.reason || 'player_exit');
       return;
     }
 
@@ -214,10 +214,10 @@ export class OnlineSession {
     this.onConnected?.({ transport, role: this.role, roomCode: this.roomCode });
   }
 
-  markDisconnected() {
+  markDisconnected(reason = 'connection_closed') {
     if (!this.isConnected) return;
     this.isConnected = false;
-    this.onDisconnected?.();
+    this.onDisconnected?.({ reason });
   }
 
   /**
@@ -257,11 +257,11 @@ export class OnlineSession {
   /**
    * Gracefully notifies the peer (if connected) and tears down all transports.
    */
-  destroy() {
+  destroy(reason = 'player_exit') {
     this.destroyed = true;
     if (this.isConnected) {
       try {
-        this.send({ type: 'DISCONNECT' });
+        this.send({ type: 'DISCONNECT', reason });
       } catch {}
     }
 

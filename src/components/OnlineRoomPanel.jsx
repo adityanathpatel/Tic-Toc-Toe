@@ -22,7 +22,9 @@ export default function OnlineRoomPanel({
   onSendEmote,
   incomingEmote,
   errorMessage,
-  onClearError
+  onClearError,
+  opponentExited = false,
+  onOpenLeaderboard
 }) {
   const [inputCode, setInputCode] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
@@ -168,6 +170,37 @@ export default function OnlineRoomPanel({
               End Game
             </button>
           </div>
+
+          {opponentExited && (
+            <div className="opponent-left-banner" role="alert">
+              <div className="left-banner-content">
+                <span className="left-banner-pulse" aria-hidden="true"></span>
+                <div className="left-banner-text">
+                  <strong>Opponent Left:</strong> The opponent exited the game.
+                </div>
+              </div>
+              <div className="left-banner-actions">
+                {onOpenLeaderboard && (
+                  <button
+                    type="button"
+                    id="bannerLeaderboardBtn"
+                    className="banner-leaderboard-btn"
+                    onClick={onOpenLeaderboard}
+                  >
+                    View Leaderboard
+                  </button>
+                )}
+                <button
+                  type="button"
+                  id="bannerExitGameBtn"
+                  className="banner-exit-btn"
+                  onClick={onLeaveRoom}
+                >
+                  Exit Game
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="player-assignment-pill">
             {role === 'host' ? (

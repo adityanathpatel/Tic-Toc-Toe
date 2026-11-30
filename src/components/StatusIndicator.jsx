@@ -7,7 +7,8 @@ export default function StatusIndicator({
   winner,
   isDraw,
   gameMode,
-  humanSymbol
+  humanSymbol,
+  opponentExited = false
 }) {
   let statusText = '';
   let dotClass = 'turn-dot';
@@ -25,7 +26,11 @@ export default function StatusIndicator({
   };
 
   if (!isGameActive) {
-    if (winner) {
+    if (opponentExited) {
+      isLoss = true;
+      statusText = 'Opponent exited the game • Match ended';
+      dotStyle = { background: '#ef4444' };
+    } else if (winner) {
       if (gameMode === 'pvc' || gameMode === 'online') {
         const oppName = gameMode === 'pvc' ? 'Computer' : 'Opponent';
         if (winner === humanSymbol) {
@@ -111,7 +116,9 @@ export default function StatusIndicator({
           )}
         </div>
         <span className="status-text" id="statusText">
-          {!isGameActive && winner ? (
+          {opponentExited ? (
+            <span className="status-loss-text">Opponent exited the game • Match ended</span>
+          ) : !isGameActive && winner ? (
             gameMode === 'pvc' || gameMode === 'online' ? (
               winner === humanSymbol ? (
                 <>

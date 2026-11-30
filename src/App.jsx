@@ -9,6 +9,7 @@ import OnlineRoomPanel from './components/OnlineRoomPanel';
 import ModeSelector from './components/ModeSelector';
 import ResultModal from './components/ResultModal';
 import HelpModal from './components/HelpModal';
+import OnlineLeaderboardModal from './components/OnlineLeaderboardModal';
 import LiveBackground from './components/LiveBackground';
 import { checkWin, checkDraw, getBestMove } from './utils/minimax';
 import { sound } from './utils/sound';
@@ -136,6 +137,8 @@ export default function App() {
   // Modal Dialogs State
   const [isResultModalOpen, setIsResultModalOpen] = useState(false);
   const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
+  const [isLeaderboardModalOpen, setIsLeaderboardModalOpen] = useState(false);
+  const [onlineOpponentExited, setOnlineOpponentExited] = useState(false);
 
   // Derived Gameplay Values (declared after all useState hooks to avoid TDZ issues)
   // Online roles deterministically assign Host = X (first) and Guest = O (second).
@@ -341,6 +344,16 @@ export default function App() {
         emoteTimerRef.current = null;
         setIncomingEmote(null);
       }, 3500);
+    } else if (msg.type === 'PLAYER_EXIT' || msg.type === 'DISCONNECT') {
+      if (isGameStartedRef.current) {
+        setIsLeaderboardModalOpen(true);
+        setOnlineOpponentExited(true);
+        setIsGameActive(false);
+        isGameActiveRef.current = false;
+        setIsResultModalOpen(false);
+        setOnlineErrorMessage('Opponent exited the match.');
+        sound.playTone(392, 'triangle', 0.3, 0.25);
+      }
     }
   }, [executeMove, startRound]);
 
@@ -379,8 +392,18 @@ export default function App() {
         });
       },
       onDisconnected: () => {
-        setOnlineState('hosting');
-        setOnlineErrorMessage('Opponent disconnected. Waiting for a player to rejoin...');
+        if (isGameStartedRef.current) {
+          setIsLeaderboardModalOpen(true);
+          setOnlineOpponentExited(true);
+          setIsGameActive(false);
+          isGameActiveRef.current = false;
+          setIsResultModalOpen(false);
+          setOnlineErrorMessage('Opponent exited the match.');
+          sound.playTone(392, 'triangle', 0.3, 0.25);
+        } else {
+          setOnlineState('hosting');
+          setOnlineErrorMessage('Opponent disconnected. Waiting for a player to rejoin...');
+        }
       },
       onMessage: handleOnlineMessage,
       onError: (err) => {
@@ -418,8 +441,18 @@ export default function App() {
         }
       },
       onDisconnected: () => {
-        setOnlineState('idle');
-        setOnlineErrorMessage('Disconnected from host.');
+        if (isGameStartedRef.current) {
+          setIsLeaderboardModalOpen(true);
+          setOnlineOpponentExited(true);
+          setIsGameActive(false);
+          isGameActiveRef.current = false;
+          setIsResultModalOpen(false);
+          setOnlineErrorMessage('Host exited the match.');
+          sound.playTone(392, 'triangle', 0.3, 0.25);
+        } else {
+          setOnlineState('idle');
+          setOnlineErrorMessage('Disconnected from host.');
+        }
       },
       onMessage: handleOnlineMessage,
       onError: (err) => {
@@ -444,7 +477,10 @@ export default function App() {
   const handleEndGame = useCallback(() => {
     sound.playClick();
     if (onlineSessionRef.current) {
-      onlineSessionRef.current.destroy();
+      try {
+        onlineSessionRef.current.send({ type: 'PLAYER_EXIT' });
+      } catch {}
+      onlineSessionRef.current.destroy('player_exit');
       onlineSessionRef.current = null;
     }
     setOnlineState('idle');
@@ -461,6 +497,8 @@ export default function App() {
       resultTimerRef.current = null;
     }
     setIsResultModalOpen(false);
+    setIsLeaderboardModalOpen(false);
+    setOnlineOpponentExited(false);
 
     // Reset scores upon ending game
     if (gameModeRef.current === 'online') {
@@ -770,6 +808,7 @@ export default function App() {
       if (e.key === 'Escape') {
         if (isResultModalOpen) setIsResultModalOpen(false);
         if (isHelpModalOpen) setIsHelpModalOpen(false);
+        if (isLeaderboardModalOpen) setIsLeaderboardModalOpen(false);
         return;
       }
 
@@ -800,7 +839,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [isResultModalOpen, isHelpModalOpen, isAiThinking, onlineState, handleCellClick, handleRestartRound, gameMode, isGameStarted]);
+  }, [isResultModalOpen, isHelpModalOpen, isLeaderboardModalOpen, isAiThinking, onlineState, handleCellClick, handleRestartRound, gameMode, isGameStarted]);
 
   return (
     <>
@@ -915,6 +954,8 @@ export default function App() {
                 incomingEmote={incomingEmote}
                 errorMessage={onlineErrorMessage}
                 onClearError={() => setOnlineErrorMessage('')}
+                opponentExited={onlineOpponentExited}
+                onOpenLeaderboard={() => setIsLeaderboardModalOpen(true)}
               />
             )}
 
@@ -934,6 +975,7 @@ export default function App() {
               isDraw={isDraw}
               gameMode={gameMode}
               humanSymbol={activeHumanSymbol}
+              opponentExited={onlineOpponentExited}
             />
 
             <GameBoard
@@ -972,6 +1014,17 @@ export default function App() {
       <HelpModal
         isOpen={isHelpModalOpen}
         onClose={() => setIsHelpModalOpen(false)}
+      />
+
+      <OnlineLeaderboardModal
+        isOpen={isLeaderboardModalOpen}
+        scores={activeScores}
+        role={onlineRole}
+        humanSymbol={activeHumanSymbol}
+        roomCode={roomCode}
+        opponentExited={onlineOpponentExited}
+        onExitGame={handleEndGame}
+        onClose={() => setIsLeaderboardModalOpen(false)}
       />
     </>
   );

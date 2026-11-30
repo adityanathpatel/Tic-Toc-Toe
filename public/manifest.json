@@ -1,7 +1,7 @@
 {
-  "name": "Tic-Tac-Toe Master - React & Minimax AI",
+  "name": "Tic-Tac-Toe Master by Aditya Nath Patel",
   "short_name": "TicTacToe",
-  "description": "A modern, responsive, and unbeatable React Tic-Tac-Toe game featuring Minimax AI, Web Audio API sound, and local PvP.",
+  "description": "An unbeatable cyber-styled Tic-Tac-Toe battle arena featuring WebRTC online multiplayer, Minimax AI, live background, and synthesized Web Audio.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0a0e17",

@@ -9,7 +9,9 @@
  *  4. Minimax Engine Immediate Win Execution
  *  5. Minimax Engine Immediate Threat Blocking
  *  6. Exhaustive Game-Tree Unbeatable Verification (AI as X and AI as O)
- *  7. Monte Carlo Simulation (200 Matches)
+ *  7. Monte Carlo Simulation (200 Matches vs Opportunistic Opponent)
+ *  8. First Turn Resolution & Mid-Game Locking Invariants
+ *  9. Setup Phase vs In-Game & End Game Lifecycle Invariants
  * ============================================================================
  */
 

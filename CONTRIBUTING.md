@@ -45,7 +45,7 @@ Thank you for your interest in contributing to **Tic-Tac-Toe Master**! We welcom
    - Avoid introducing heavy external UI dependencies to keep bundle size minimal.
 
 3. **Validate**:
-   - Run `npm test` to ensure all 13 core game rules and Minimax algorithms pass.
+   - Run `npm test` to ensure all 40 core game rules, Minimax algorithms, and state flow invariants pass.
    - Run `npm run build` to ensure the production bundle builds without errors.
 
 4. **Commit & Push**:

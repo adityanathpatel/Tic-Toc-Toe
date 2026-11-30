@@ -30,6 +30,16 @@ Experience **Tic-Tac-Toe Master** directly in your browser.
 
 ---
 
+## 🎮 Game Preview
+
+<p align="center">
+  <img src="public/tic-tac-toe-preview.png" alt="Tic-Tac-Toe Master - Ultimate Arena Game Preview" width="850" />
+</p><p align="center">
+  <em>Experience the ultimate Tic-Tac-Toe battle arena with AI-powered gameplay and online multiplayer.</em>
+</p>
+
+---
+
 ## 📌 About the Project
 
 **Tic-Tac-Toe Master — Ultimate Arena** is a modern implementation of the classic Tic-Tac-Toe game, designed to deliver an engaging experience through **intelligent AI, local multiplayer, and online matches**.

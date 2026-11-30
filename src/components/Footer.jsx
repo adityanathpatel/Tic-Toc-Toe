@@ -14,10 +14,6 @@ export default function Footer({ onOpenHelp }) {
       {/* Impressive Connect With Me Showcase */}
       <section className="connect-showcase" aria-label="Connect with the developer">
         <div className="connect-header">
-          <span className="connect-status-pulse">
-            <span className="pulse-indicator"></span>
-            Open to Collaborate
-          </span>
           <h3 className="connect-title">Connect With Me</h3>
           <p className="connect-subtitle">
             Crafted with passion by <strong className="creator-highlight">Aditya Nath Patel</strong>

@@ -36,6 +36,7 @@ We take the security of this project seriously. If you discover a security vulne
 
 ## Security Architecture
 
-- **Client-Side Execution**: The game runs entirely client-side with zero external analytics, tracking, or telemetry.
-- **Zero Remote Dependencies**: Web Audio API and 2D canvas particle rendering are implemented natively with zero external CDNs or untrusted runtime scripts.
-- **Safe Storage**: Uses browser `localStorage` strictly for numerical game scores and non-sensitive UI preferences.
+- **Client-Side Game Execution**: Core game logic, Minimax AI, Web Audio synthesis, and 2D canvas confetti run entirely in the browser with zero analytics, tracking, or telemetry.
+- **Peer-to-Peer Online Mode**: Optional **Play Online** multiplayer establishes direct WebRTC DataChannels via PeerJS (using PeerJS signaling and Google/Twilio STUN servers for NAT traversal) and `BroadcastChannel` for same-browser tabs.
+- **External Typography**: Loads `Outfit` and `Plus Jakarta Sans` stylesheets from Google Fonts in `index.html`.
+- **Safe Storage**: Uses browser `localStorage` strictly for numerical local scores and non-sensitive UI preferences (mode, AI difficulty, sound mute state).

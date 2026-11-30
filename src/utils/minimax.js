@@ -1,9 +1,13 @@
 /**
- * Tic-Tac-Toe Minimax AI Engine with Alpha-Beta Pruning
- * Handles optimal decision making, threat blocking, win seizing,
- * and difficulty modes (Unbeatable, Challenging, Casual).
+ * Tic-Tac-Toe Minimax AI Engine with Alpha-Beta Pruning.
+ * Provides board evaluation helpers, immediate win/block detection,
+ * and optimal move selection across three difficulty tiers.
  */
 
+/**
+ * All 8 winning 3-in-a-row cell triples paired with SVG strike-line
+ * coordinates inside the 300x300 board overlay viewBox.
+ */
 export const WINNING_COMBOS = [
   { combo: [0, 1, 2], line: { x1: 20, y1: 50, x2: 280, y2: 50 } },   // Row 0
   { combo: [3, 4, 5], line: { x1: 20, y1: 150, x2: 280, y2: 150 } }, // Row 1
@@ -15,6 +19,10 @@ export const WINNING_COMBOS = [
   { combo: [2, 4, 6], line: { x1: 275, y1: 25, x2: 25, y2: 275 } }    // Diagonal /
 ];
 
+/**
+ * Returns the winning player symbol, cell indices, and SVG line coordinates,
+ * or null if no player has 3-in-a-row.
+ */
 export function checkWin(board) {
   for (let item of WINNING_COMBOS) {
     const [a, b, c] = item.combo;
@@ -25,10 +33,16 @@ export function checkWin(board) {
   return null;
 }
 
+/**
+ * Returns true when every cell on the board is occupied.
+ */
 export function checkDraw(board) {
   return board.every(cell => cell !== null);
 }
 
+/**
+ * Collects indices of all unoccupied cells (0..8).
+ */
 export function getAvailableMoves(board) {
   const moves = [];
   for (let i = 0; i < 9; i++) {
@@ -37,6 +51,10 @@ export function getAvailableMoves(board) {
   return moves;
 }
 
+/**
+ * Scans open cells for a single-move win for `symbol`, returning its index or null.
+ * Temporarily mutates and restores `board` in-place to avoid per-check allocations.
+ */
 export function findImmediateMove(board, symbol) {
   const moves = getAvailableMoves(board);
   for (let m of moves) {
@@ -48,6 +66,11 @@ export function findImmediateMove(board, symbol) {
   return null;
 }
 
+/**
+ * Depth-weighted Minimax search with Alpha-Beta pruning.
+ * Scoring by `10 - depth` (AI win) and `depth - 10` (human win) encourages
+ * the AI to take the fastest win and prolong unavoidable losses.
+ */
 function minimax(board, depth, isMaximizing, aiSymbol, humanSymbol, alpha = -Infinity, beta = Infinity) {
   const winCheck = checkWin(board);
   if (winCheck) {
@@ -65,7 +88,7 @@ function minimax(board, depth, isMaximizing, aiSymbol, humanSymbol, alpha = -Inf
       board[move] = null;
       maxEval = Math.max(maxEval, evaluation);
       alpha = Math.max(alpha, evaluation);
-      if (beta <= alpha) break; // Alpha-beta pruning
+      if (beta <= alpha) break; // Prune branches the minimizer will never allow
     }
     return maxEval;
   } else {
@@ -76,24 +99,28 @@ function minimax(board, depth, isMaximizing, aiSymbol, humanSymbol, alpha = -Inf
       board[move] = null;
       minEval = Math.min(minEval, evaluation);
       beta = Math.min(beta, evaluation);
-      if (beta <= alpha) break; // Alpha-beta pruning
+      if (beta <= alpha) break; // Prune branches the maximizer will never choose
     }
     return minEval;
   }
 }
 
+/**
+ * Selects the AI's next cell index based on the requested difficulty:
+ * - 'easy': 70% random moves, 30% minimax fallback
+ * - 'medium': takes immediate wins/blocks, otherwise 35% random exploration
+ * - 'unbeatable': optimal minimax with opening book shortcuts and random tie-breaking
+ */
 export function getBestMove(board, aiSymbol, humanSymbol, difficulty = 'unbeatable') {
   const availableMoves = getAvailableMoves(board);
   if (availableMoves.length === 0) return -1;
 
-  // 1. Easy Mode: 70% random, 30% smart
   if (difficulty === 'easy') {
     if (Math.random() < 0.7) {
       return availableMoves[Math.floor(Math.random() * availableMoves.length)];
     }
   }
 
-  // 2. Medium Mode: Immediate win/block, 35% random exploration
   if (difficulty === 'medium') {
     const immediateWin = findImmediateMove(board, aiSymbol);
     if (immediateWin !== null) return immediateWin;
@@ -106,25 +133,29 @@ export function getBestMove(board, aiSymbol, humanSymbol, difficulty = 'unbeatab
     }
   }
 
-  // 3. Unbeatable Mode (Minimax with Optimal Alpha-Beta Pruning)
-  // Fast Opening Optimization:
+  // Opening shortcuts avoid traversing the full 9! game tree on turn 1/2:
+  // on an empty board, center and corners are all game-theoretically optimal.
   if (availableMoves.length === 9) {
     const openings = [0, 2, 4, 6, 8];
     return openings[Math.floor(Math.random() * openings.length)];
   }
 
+  // Playing second against a corner/edge opening always requires taking center if free.
   if (availableMoves.length === 8 && board[4] === null) {
     return 4;
   }
 
   let bestScore = -Infinity;
   let optimalMoves = [];
-  let alpha = -Infinity;
-  let beta = Infinity;
+  const beta = Infinity;
 
   for (let move of availableMoves) {
     board[move] = aiSymbol;
-    const score = minimax(board, 0, false, aiSymbol, humanSymbol, alpha, beta);
+    // Set root alpha strictly below bestScore (all leaf scores are integers).
+    // Passing alpha === bestScore causes a fail-low upper bound to equal bestScore,
+    // which would misclassify losing moves as ties when collecting optimalMoves.
+    const rootAlpha = bestScore === -Infinity ? -Infinity : bestScore - 1;
+    const score = minimax(board, 0, false, aiSymbol, humanSymbol, rootAlpha, beta);
     board[move] = null;
 
     if (score > bestScore) {
@@ -133,7 +164,6 @@ export function getBestMove(board, aiSymbol, humanSymbol, difficulty = 'unbeatab
     } else if (score === bestScore) {
       optimalMoves.push(move);
     }
-    alpha = Math.max(alpha, bestScore);
   }
 
   return optimalMoves[Math.floor(Math.random() * optimalMoves.length)];

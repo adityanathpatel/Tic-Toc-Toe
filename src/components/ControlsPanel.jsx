@@ -12,8 +12,8 @@ export default function ControlsPanel({
     <section className="controls-panel" aria-label="Game settings">
       {/* Game Mode */}
       <div className="control-group">
-        <label className="control-label" htmlFor="gameModeSelect">Game Mode</label>
-        <div className="pill-group" role="radiogroup" aria-label="Game Mode">
+        <span className="control-label" id="gameModeLabel">Game Mode</span>
+        <div className="pill-group" role="radiogroup" aria-labelledby="gameModeLabel">
           <button
             type="button"
             id="modePvcBtn"

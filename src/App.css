@@ -926,12 +926,6 @@
   transition: opacity 0.25s ease, visibility 0.25s ease;
 }
 
-.modal-backdrop.hidden {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-
 .modal-card {
   position: relative;
   background: #131b2e;
@@ -955,10 +949,6 @@
   right: 0;
   height: 3px;
   background: linear-gradient(90deg, var(--x-primary), #a855f7, var(--o-primary));
-}
-
-.modal-backdrop.hidden .modal-card {
-  transform: scale(0.92);
 }
 
 .confetti-canvas-container {
@@ -1665,4 +1655,19 @@
 
 .toast-emoji {
   font-size: 1.25rem;
+}
+
+@keyframes bounceIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.85);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }

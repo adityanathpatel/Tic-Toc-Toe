@@ -53,7 +53,7 @@ Make sure you have [Node.js](https://nodejs.org/) (v18 or higher) installed on y
 | `npm run dev` | Starts local dev server with hot module replacement (HMR) |
 | `npm run build` | Builds optimized production bundle into `dist/` |
 | `npm run preview` | Previews the production build locally |
-| `npm test` | Runs the automated 13-test Minimax & game rules verification suite |
+| `npm test` | Runs the automated 18-test Minimax & game rules verification suite |
 
 ---
 
@@ -90,7 +90,7 @@ Make sure you have [Node.js](https://nodejs.org/) (v18 or higher) installed on y
 ├── public/              # Static assets (favicon, manifest)
 ├── src/
 │   ├── components/      # UI components (Board, ScoreBoard, Modals, Controls, etc.)
-│   ├── utils/           # Minimax algorithm, Web Audio synth, canvas confetti
+│   ├── utils/           # Minimax algorithm, WebRTC/BroadcastChannel online sync, Web Audio synth, canvas confetti
 │   ├── App.css          # Component styling & animations
 │   ├── App.jsx          # Game state & event handling
 │   ├── index.css        # Design tokens & global layout

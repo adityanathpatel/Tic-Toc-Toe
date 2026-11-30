@@ -32,7 +32,16 @@ export default function App() {
   const [onlineRole, setOnlineRole] = useState(null); // 'host' | 'guest'
   const [incomingEmote, setIncomingEmote] = useState(null);
   const [onlineErrorMessage, setOnlineErrorMessage] = useState('');
+  const [onlineScores, setOnlineScores] = useState({ X: 0, O: 0, ties: 0 });
   const onlineSessionRef = useRef(null);
+
+  // Online roles deterministically assign Host = X (first) and Guest = O (second).
+  // Deriving activeHumanSymbol keeps the user's PvC symbol preference untouched.
+  const activeHumanSymbol = gameMode === 'online'
+    ? (onlineRole === 'guest' ? 'O' : 'X')
+    : humanSymbol;
+  // Isolate online match tallies from localStorage so remote peers cannot wipe local stats.
+  const activeScores = gameMode === 'online' ? onlineScores : scores;
 
   // Game Board & Play State
   const [board, setBoard] = useState(Array(9).fill(null));
@@ -71,13 +80,22 @@ export default function App() {
   const [isResultModalOpen, setIsResultModalOpen] = useState(false);
   const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
 
-  // Keep a ref to board and active state for AI and P2P closure stability
+  // Mirror volatile state in refs so long-lived P2P callbacks and scheduled
+  // timers always observe live values without re-binding OnlineSession listeners.
   const boardRef = useRef(board);
   boardRef.current = board;
   const isGameActiveRef = useRef(isGameActive);
   isGameActiveRef.current = isGameActive;
+  const currentPlayerRef = useRef(currentPlayer);
+  currentPlayerRef.current = currentPlayer;
+  const gameModeRef = useRef(gameMode);
+  gameModeRef.current = gameMode;
+  const activeHumanSymbolRef = useRef(activeHumanSymbol);
+  activeHumanSymbolRef.current = activeHumanSymbol;
+  const resultTimerRef = useRef(null);
+  const emoteTimerRef = useRef(null);
 
-  // Persist scores
+  // Persist local scores
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY_SCORES, JSON.stringify(scores));
@@ -86,11 +104,25 @@ export default function App() {
     }
   }, [scores]);
 
-  // Restart Round
-  const startRound = useCallback((startingSymbol = humanSymbol, mode = gameMode) => {
+  // Delay opening the result modal so the SVG strike-line animation finishes first.
+  const scheduleResultModal = useCallback((delayMs) => {
+    if (resultTimerRef.current) clearTimeout(resultTimerRef.current);
+    resultTimerRef.current = setTimeout(() => {
+      resultTimerRef.current = null;
+      setIsResultModalOpen(true);
+    }, delayMs);
+  }, []);
+
+  // Reset the board for a new round (X always opens in standard Tic-Tac-Toe).
+  const startRound = useCallback(() => {
+    if (resultTimerRef.current) {
+      clearTimeout(resultTimerRef.current);
+      resultTimerRef.current = null;
+    }
     const emptyBoard = Array(9).fill(null);
     boardRef.current = emptyBoard;
     isGameActiveRef.current = true;
+    currentPlayerRef.current = 'X';
     setBoard(emptyBoard);
     setCurrentPlayer('X');
     setIsGameActive(true);
@@ -99,9 +131,9 @@ export default function App() {
     setIsDraw(false);
     setIsAiThinking(false);
     setIsResultModalOpen(false);
-  }, [humanSymbol, gameMode]);
+  }, []);
 
-  // Execute a valid move
+  // Apply a validated move, update score/outcome state, and advance the turn.
   const executeMove = useCallback((index, player) => {
     if (boardRef.current[index] !== null || !isGameActiveRef.current) return;
 
@@ -112,6 +144,8 @@ export default function App() {
 
     sound.playMove(player);
 
+    const updateScoreState = gameModeRef.current === 'online' ? setOnlineScores : setScores;
+
     const winResult = checkWin(nextBoard);
     if (winResult) {
       setWinner(player);
@@ -119,15 +153,13 @@ export default function App() {
       setIsGameActive(false);
       isGameActiveRef.current = false;
 
-      setScores(prev => ({
+      updateScoreState(prev => ({
         ...prev,
         [player]: prev[player] + 1
       }));
 
       sound.playWin();
-      setTimeout(() => {
-        setIsResultModalOpen(true);
-      }, 500);
+      scheduleResultModal(500);
       return;
     }
 
@@ -136,43 +168,52 @@ export default function App() {
       setIsGameActive(false);
       isGameActiveRef.current = false;
 
-      setScores(prev => ({
+      updateScoreState(prev => ({
         ...prev,
         ties: prev.ties + 1
       }));
 
       sound.playTie();
-      setTimeout(() => {
-        setIsResultModalOpen(true);
-      }, 450);
+      scheduleResultModal(450);
       return;
     }
 
     // Switch turn
-    setCurrentPlayer(player === 'X' ? 'O' : 'X');
-  }, []);
+    const nextPlayer = player === 'X' ? 'O' : 'X';
+    currentPlayerRef.current = nextPlayer;
+    setCurrentPlayer(nextPlayer);
+  }, [scheduleResultModal]);
 
-  // Handle Online P2P Messages
+  // Handle incoming P2P payloads with defensive turn & bounds validation.
   const handleOnlineMessage = useCallback((msg) => {
     if (!msg || typeof msg !== 'object') return;
 
     if (msg.type === 'MOVE') {
-      if (isGameActiveRef.current && boardRef.current[msg.index] === null) {
+      const isValidIndex = Number.isInteger(msg.index) && msg.index >= 0 && msg.index <= 8;
+      const isValidSymbol = msg.symbol === 'X' || msg.symbol === 'O';
+      // Reject out-of-turn moves or attempts by a peer to place the local player's symbol.
+      const isOpponentTurn =
+        isValidSymbol &&
+        msg.symbol !== activeHumanSymbolRef.current &&
+        msg.symbol === currentPlayerRef.current;
+
+      if (isValidIndex && isOpponentTurn && isGameActiveRef.current && boardRef.current[msg.index] === null) {
         executeMove(msg.index, msg.symbol);
       }
     } else if (msg.type === 'RESTART') {
-      startRound('X', 'online');
+      startRound();
       sound.playClick();
     } else if (msg.type === 'RESET_SCORES') {
-      setScores({ X: 0, O: 0, ties: 0 });
-      try {
-        localStorage.removeItem(STORAGE_KEY_SCORES);
-      } catch {}
+      setOnlineScores({ X: 0, O: 0, ties: 0 });
       sound.playClick();
-    } else if (msg.type === 'EMOTE') {
+    } else if (msg.type === 'EMOTE' && typeof msg.emoji === 'string') {
       setIncomingEmote({ id: Date.now(), emoji: msg.emoji });
       sound.playTone(600, 'sine', 0.1, 0.15);
-      setTimeout(() => setIncomingEmote(null), 3500);
+      if (emoteTimerRef.current) clearTimeout(emoteTimerRef.current);
+      emoteTimerRef.current = setTimeout(() => {
+        emoteTimerRef.current = null;
+        setIncomingEmote(null);
+      }, 3500);
     }
   }, [executeMove, startRound]);
 
@@ -186,7 +227,6 @@ export default function App() {
     const newCode = generateRoomCode();
     setRoomCode(newCode);
     setOnlineRole('host');
-    setHumanSymbol('X');
     setOnlineState('hosting');
     setOnlineErrorMessage('');
 
@@ -196,8 +236,9 @@ export default function App() {
       onConnected: () => {
         setOnlineState('connected');
         setOnlineErrorMessage('');
+        setOnlineScores({ X: 0, O: 0, ties: 0 });
         sound.playClick();
-        startRound('X', 'online');
+        startRound();
       },
       onDisconnected: () => {
         setOnlineState('hosting');
@@ -219,7 +260,6 @@ export default function App() {
 
     setRoomCode(code);
     setOnlineRole('guest');
-    setHumanSymbol('O');
     setOnlineState('joining');
     setOnlineErrorMessage('');
 
@@ -229,8 +269,9 @@ export default function App() {
       onConnected: () => {
         setOnlineState('connected');
         setOnlineErrorMessage('');
+        setOnlineScores({ X: 0, O: 0, ties: 0 });
         sound.playClick();
-        startRound('X', 'online');
+        startRound();
       },
       onDisconnected: () => {
         setOnlineState('idle');
@@ -254,8 +295,9 @@ export default function App() {
     setRoomCode('');
     setOnlineRole(null);
     setOnlineErrorMessage('');
-    startRound('X', 'pvc');
     setGameMode('pvc');
+    localStorage.setItem(STORAGE_KEY_MODE, 'pvc');
+    startRound();
   }, [startRound]);
 
   // Send Emote to Opponent
@@ -278,7 +320,7 @@ export default function App() {
       return;
     }
 
-    if (gameMode === 'pvc' && (currentPlayer !== humanSymbol || isAiThinking)) {
+    if (gameMode === 'pvc' && (currentPlayer !== activeHumanSymbol || isAiThinking)) {
       return;
     }
 
@@ -287,21 +329,21 @@ export default function App() {
         sound.playError();
         return;
       }
-      if (currentPlayer !== humanSymbol) {
+      if (currentPlayer !== activeHumanSymbol) {
         sound.playError();
         return;
       }
       onlineSessionRef.current?.send({
         type: 'MOVE',
         index,
-        symbol: humanSymbol
+        symbol: activeHumanSymbol
       });
     }
 
     executeMove(index, currentPlayer);
-  }, [gameMode, onlineState, currentPlayer, humanSymbol, isAiThinking, executeMove]);
+  }, [gameMode, onlineState, currentPlayer, activeHumanSymbol, isAiThinking, executeMove]);
 
-  // Check room query parameter from URL on load (e.g. ?room=584920)
+  // Check room query parameter or restored online mode on load
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -310,15 +352,26 @@ export default function App() {
         setGameMode('online');
         setRoomCode(roomParam);
         setOnlineState('idle');
+        return;
       }
     } catch {}
-  }, []);
 
-  // Cleanup online session on unmount
+    if (gameModeRef.current === 'online') {
+      handleHostRoom();
+    }
+  }, [handleHostRoom]);
+
+  // Cleanup online session and timers on unmount
   useEffect(() => {
     return () => {
       if (onlineSessionRef.current) {
         onlineSessionRef.current.destroy();
+      }
+      if (resultTimerRef.current) {
+        clearTimeout(resultTimerRef.current);
+      }
+      if (emoteTimerRef.current) {
+        clearTimeout(emoteTimerRef.current);
       }
     };
   }, []);
@@ -359,10 +412,15 @@ export default function App() {
   // Mode change handler
   const handleModeChange = (newMode) => {
     if (newMode !== gameMode) {
-      if (gameMode === 'online' && onlineSessionRef.current) {
-        onlineSessionRef.current.destroy();
-        onlineSessionRef.current = null;
+      if (gameMode === 'online') {
+        if (onlineSessionRef.current) {
+          onlineSessionRef.current.destroy();
+          onlineSessionRef.current = null;
+        }
         setOnlineState('idle');
+        setRoomCode('');
+        setOnlineRole(null);
+        setOnlineErrorMessage('');
       }
 
       setGameMode(newMode);
@@ -370,11 +428,9 @@ export default function App() {
       sound.playClick();
 
       if (newMode === 'online') {
-        if (!roomCode) {
-          handleHostRoom();
-        }
+        handleHostRoom();
       } else {
-        startRound(humanSymbol, newMode);
+        startRound();
       }
     }
   };
@@ -391,7 +447,7 @@ export default function App() {
     if (newSymbol !== humanSymbol) {
       setHumanSymbol(newSymbol);
       sound.playClick();
-      startRound(newSymbol, gameMode);
+      startRound();
     }
   };
 
@@ -406,23 +462,34 @@ export default function App() {
     });
   };
 
+  // Shared user-initiated restart handler (broadcasts to online peer when connected)
+  const handleRestartRound = useCallback(() => {
+    sound.playClick();
+    if (gameMode === 'online' && onlineSessionRef.current) {
+      onlineSessionRef.current.send({ type: 'RESTART' });
+    }
+    startRound();
+  }, [gameMode, startRound]);
+
   // Reset scores handler
   const handleResetScores = () => {
     sound.playClick();
+    if (gameMode === 'online') {
+      setOnlineScores({ X: 0, O: 0, ties: 0 });
+      onlineSessionRef.current?.send({ type: 'RESET_SCORES' });
+      return;
+    }
+
     setScores({ X: 0, O: 0, ties: 0 });
     try {
       localStorage.removeItem(STORAGE_KEY_SCORES);
     } catch {}
-
-    if (gameMode === 'online' && onlineSessionRef.current) {
-      onlineSessionRef.current.send({ type: 'RESET_SCORES' });
-    }
   };
 
   // Global Keyboard Navigation
   useEffect(() => {
     const handleGlobalKeyDown = (e) => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') {
         return;
       }
 
@@ -435,12 +502,9 @@ export default function App() {
 
       // Restart on 'r' or 'R'
       if (e.key === 'r' || e.key === 'R') {
-        if (isGameActive && !isAiThinking) {
-          sound.playClick();
-          if (gameMode === 'online' && onlineSessionRef.current) {
-            onlineSessionRef.current.send({ type: 'RESTART' });
-          }
-          startRound();
+        const canRestartOnline = gameMode !== 'online' || onlineState === 'connected';
+        if (!isAiThinking && canRestartOnline) {
+          handleRestartRound();
         }
         return;
       }
@@ -461,7 +525,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [isResultModalOpen, isHelpModalOpen, isGameActive, isAiThinking, handleCellClick, startRound, gameMode]);
+  }, [isResultModalOpen, isHelpModalOpen, isAiThinking, onlineState, handleCellClick, handleRestartRound, gameMode]);
 
   return (
     <>
@@ -506,11 +570,11 @@ export default function App() {
         {(gameMode !== 'online' || onlineState === 'connected') && (
           <>
             <ScoreBoard
-              scores={scores}
+              scores={activeScores}
               currentPlayer={currentPlayer}
               isGameActive={isGameActive}
               gameMode={gameMode}
-              humanSymbol={humanSymbol}
+              humanSymbol={activeHumanSymbol}
             />
 
             <StatusIndicator
@@ -520,7 +584,7 @@ export default function App() {
               winner={winner}
               isDraw={isDraw}
               gameMode={gameMode}
-              humanSymbol={humanSymbol}
+              humanSymbol={activeHumanSymbol}
             />
 
             <GameBoard
@@ -531,18 +595,12 @@ export default function App() {
               currentPlayer={currentPlayer}
               isGameActive={isGameActive}
               gameMode={gameMode}
-              humanSymbol={humanSymbol}
+              humanSymbol={activeHumanSymbol}
               isAiThinking={isAiThinking}
             />
 
             <ActionToolbar
-              onRestart={() => {
-                sound.playClick();
-                if (gameMode === 'online' && onlineSessionRef.current) {
-                  onlineSessionRef.current.send({ type: 'RESTART' });
-                }
-                startRound();
-              }}
+              onRestart={handleRestartRound}
               onResetScores={handleResetScores}
             />
           </>
@@ -555,16 +613,10 @@ export default function App() {
         isOpen={isResultModalOpen}
         winner={winner}
         isDraw={isDraw}
-        scores={scores}
+        scores={activeScores}
         gameMode={gameMode}
-        humanSymbol={humanSymbol}
-        onPlayAgain={() => {
-          sound.playClick();
-          if (gameMode === 'online' && onlineSessionRef.current) {
-            onlineSessionRef.current.send({ type: 'RESTART' });
-          }
-          startRound();
-        }}
+        humanSymbol={activeHumanSymbol}
+        onPlayAgain={handleRestartRound}
         onClose={() => setIsResultModalOpen(false)}
       />
 

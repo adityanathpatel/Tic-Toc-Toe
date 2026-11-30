@@ -777,6 +777,7 @@ export default function App() {
       <div className="app-background" aria-hidden="true">
         <div className="ambient-glow glow-1"></div>
         <div className="ambient-glow glow-2"></div>
+        <div className="glow-3"></div>
       </div>
 
       <div className="app-container">

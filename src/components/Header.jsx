@@ -4,10 +4,13 @@ export default function Header({ soundEnabled, onToggleSound, onOpenHelp }) {
   return (
     <header className="app-header">
       <div className="brand">
-        <div className="brand-icon" aria-hidden="true">
-          <span className="brand-x">X</span>
-          <span className="brand-slash">/</span>
-          <span className="brand-o">O</span>
+        <div className="brand-icon-wrapper" aria-hidden="true">
+          <div className="brand-icon-ambient-glow"></div>
+          <div className="brand-icon">
+            <span className="brand-x">X</span>
+            <span className="brand-slash">/</span>
+            <span className="brand-o">O</span>
+          </div>
         </div>
         <div className="brand-text">
           <h1 className="brand-title">TIC-TAC-TOE</h1>

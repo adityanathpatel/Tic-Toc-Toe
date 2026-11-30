@@ -3,53 +3,53 @@
    ========================================================================== */
 
 :root {
-  /* Color Palette */
-  --bg-dark: #0a0e17;
-  --bg-surface: #111827;
-  --bg-card: rgba(17, 24, 39, 0.75);
-  --bg-card-hover: rgba(31, 41, 55, 0.85);
-  --bg-cell: rgba(22, 30, 49, 0.85);
-  --bg-cell-hover: rgba(35, 47, 74, 0.95);
+  /* Color Palette - Cyber Neo Arena */
+  --bg-dark: #070b13;
+  --bg-surface: #0c1322;
+  --bg-card: rgba(14, 22, 38, 0.78);
+  --bg-card-hover: rgba(22, 34, 60, 0.88);
+  --bg-cell: rgba(16, 26, 46, 0.82);
+  --bg-cell-hover: rgba(26, 42, 74, 0.95);
 
   --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-active: rgba(255, 255, 255, 0.2);
-  --border-glow: rgba(255, 255, 255, 0.3);
+  --border-active: rgba(255, 255, 255, 0.22);
+  --border-glow: rgba(255, 255, 255, 0.4);
 
-  /* Player X Accents (Neon Cyan / Electric Sky) */
+  /* Player X Accents (Neon Electric Cyan / Quantum Blue) */
   --x-primary: #00f2fe;
-  --x-secondary: #4facfe;
-  --x-glow: rgba(0, 242, 254, 0.45);
-  --x-subtle: rgba(0, 242, 254, 0.12);
+  --x-secondary: #38bdf8;
+  --x-glow: rgba(0, 242, 254, 0.55);
+  --x-subtle: rgba(0, 242, 254, 0.14);
 
-  /* Player O Accents (Neon Coral / Rose Neon) */
-  --o-primary: #ff416c;
-  --o-secondary: #ff4b2b;
-  --o-glow: rgba(255, 65, 108, 0.45);
-  --o-subtle: rgba(255, 65, 108, 0.12);
+  /* Player O Accents (Neon Cyber Rose / Laser Magenta) */
+  --o-primary: #ff3366;
+  --o-secondary: #ff6584;
+  --o-glow: rgba(255, 51, 102, 0.55);
+  --o-subtle: rgba(255, 51, 102, 0.14);
 
-  /* Tie / Neutral Accents */
-  --tie-primary: #fbbf24;
-  --tie-glow: rgba(251, 191, 36, 0.4);
+  /* Tie / Neutral Accents (Solar Amber / Gold) */
+  --tie-primary: #f59e0b;
+  --tie-glow: rgba(245, 158, 11, 0.5);
 
   /* Typography Colors */
   --text-main: #f9fafb;
-  --text-muted: #9ca3af;
-  --text-subtle: #6b7280;
+  --text-muted: #94a3b8;
+  --text-subtle: #64748b;
 
   /* Fonts */
   --font-heading: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
   /* Layout & Sizing */
-  --board-max-size: min(340px, 86vw, 400px);
+  --board-max-size: min(348px, 86vw, 400px);
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 20px;
   --radius-full: 9999px;
 
   /* Transitions */
-  --transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-normal: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-fast: 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-normal: 0.26s cubic-bezier(0.4, 0, 0.2, 1);
   --transition-spring: 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -105,46 +105,79 @@ body {
   flex-direction: column;
 }
 
-/* Ambient Background Glows */
+/* Ambient Background Glows & Cyber Grid */
 .app-background {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 0;
   overflow: hidden;
+  background-color: var(--bg-dark);
+}
+
+.app-background::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: 
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 38px 38px;
+  mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.85) 0%, transparent 85%);
+  -webkit-mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.85) 0%, transparent 85%);
 }
 
 .ambient-glow {
   position: absolute;
   border-radius: 50%;
-  filter: blur(120px);
-  opacity: 0.25;
+  filter: blur(130px);
+  opacity: 0.3;
   will-change: transform;
   transform: translateZ(0);
-  animation: floatAmbient 18s ease-in-out infinite alternate;
+  animation: floatAmbient 20s ease-in-out infinite alternate;
 }
 
 .glow-1 {
-  width: 500px;
-  height: 500px;
-  top: -100px;
+  width: 520px;
+  height: 520px;
+  top: -120px;
   left: -100px;
-  background: radial-gradient(circle, var(--x-primary) 0%, transparent 70%);
+  background: radial-gradient(circle, var(--x-primary) 0%, rgba(56, 189, 248, 0.4) 40%, transparent 70%);
 }
 
 .glow-2 {
-  width: 550px;
-  height: 550px;
-  bottom: -150px;
-  right: -100px;
-  background: radial-gradient(circle, var(--o-primary) 0%, transparent 70%);
-  animation-delay: -9s;
+  width: 560px;
+  height: 560px;
+  bottom: -140px;
+  right: -120px;
+  background: radial-gradient(circle, var(--o-primary) 0%, rgba(244, 63, 94, 0.4) 40%, transparent 70%);
+  animation-delay: -10s;
+}
+
+.glow-3 {
+  position: absolute;
+  width: 400px;
+  height: 400px;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  filter: blur(140px);
+  opacity: 0.18;
+  background: radial-gradient(circle, #8b5cf6 0%, transparent 70%);
+  animation: floatCenter 16s ease-in-out infinite alternate;
+}
+
+@keyframes floatCenter {
+  0% { transform: translate(-50%, -50%) scale(0.9); }
+  50% { transform: translate(-45%, -40%) scale(1.15); }
+  100% { transform: translate(-55%, -60%) scale(0.95); }
 }
 
 @keyframes floatAmbient {
   0% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(40px, 30px) scale(1.1); }
-  100% { transform: translate(-30px, 50px) scale(0.95); }
+  50% { transform: translate(45px, 35px) scale(1.12); }
+  100% { transform: translate(-35px, 55px) scale(0.94); }
 }
 
 @keyframes drawLine {

@@ -45,8 +45,12 @@ export default function ScoreBoard({
     <section className="score-board" aria-label="Score board">
       {/* Player X Card */}
       <div className={`score-card player-x-card ${isXTurn ? 'active-turn' : ''}`} id="cardPlayerX">
+        {isXTurn && <div className="card-turn-halo" aria-hidden="true"></div>}
         <div className="player-meta">
-          <span className="player-badge x-badge">X</span>
+          <div className="player-badge x-badge">
+            <span>X</span>
+            {isXTurn && <span className="mini-radar-dot"></span>}
+          </div>
           <div className="player-titles">
             <span className="player-name" id="namePlayerX">{xName}</span>
             <span className="player-role" id="rolePlayerX">{xRole}</span>
@@ -58,7 +62,9 @@ export default function ScoreBoard({
       {/* Tie Card */}
       <div className="score-card tie-card" id="cardTies">
         <div className="player-meta">
-          <span className="player-badge tie-badge">VS</span>
+          <div className="player-badge tie-badge">
+            <span>VS</span>
+          </div>
           <div className="player-titles">
             <span className="player-name">Draws</span>
             <span className="player-role">Ties</span>
@@ -69,8 +75,12 @@ export default function ScoreBoard({
 
       {/* Player O Card */}
       <div className={`score-card player-o-card ${isOTurn ? 'active-turn' : ''}`} id="cardPlayerO">
+        {isOTurn && <div className="card-turn-halo" aria-hidden="true"></div>}
         <div className="player-meta">
-          <span className="player-badge o-badge">O</span>
+          <div className="player-badge o-badge">
+            <span>O</span>
+            {isOTurn && <span className="mini-radar-dot"></span>}
+          </div>
           <div className="player-titles">
             <span className="player-name" id="namePlayerO">{oName}</span>
             <span className="player-role" id="rolePlayerO">{oRole}</span>

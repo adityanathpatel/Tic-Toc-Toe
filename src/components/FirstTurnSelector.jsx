@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * Reusable 3-way "Play First" radio pill selector shared by 2-Player and Online modes.
+ * Reusable 3-way "Play First" radio pill selector with rich graphics and responsive touch targets.
  */
 export default function FirstTurnSelector({
   labelId,
@@ -25,7 +25,7 @@ export default function FirstTurnSelector({
             key={opt.id}
             type="button"
             id={`${idPrefix}-${opt.id}`}
-            className={`pill-btn ${isActive ? 'active' : ''}`}
+            className={`pill-btn ${isActive ? 'active' : ''} turn-opt-${opt.id}`}
             role="radio"
             aria-checked={isActive}
             disabled={disabled}
@@ -43,24 +43,38 @@ export default function FirstTurnSelector({
               }
             }}
           >
+            {opt.id === 'X' && (
+              <span className="pill-turn-badge pill-x-badge" aria-hidden="true">✕</span>
+            )}
+            {opt.id === 'O' && (
+              <span className="pill-turn-badge pill-o-badge" aria-hidden="true">○</span>
+            )}
+            {opt.id === 'host' && (
+              <span className="pill-turn-badge pill-x-badge" aria-hidden="true">✕</span>
+            )}
+            {opt.id === 'guest' && (
+              <span className="pill-turn-badge pill-o-badge" aria-hidden="true">○</span>
+            )}
             {opt.id === 'random' && (
               <svg
-                className="pill-icon"
+                className="pill-icon dice-icon"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                aria-hidden="true"
               >
-                <polyline points="16 3 21 3 21 8"></polyline>
-                <line x1="4" y1="20" x2="21" y2="3"></line>
-                <polyline points="21 16 21 21 16 21"></polyline>
-                <line x1="15" y1="15" x2="21" y2="21"></line>
-                <line x1="4" y1="4" x2="9" y2="9"></line>
+                <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"></circle>
+                <circle cx="15.5" cy="8.5" r="1.5" fill="currentColor"></circle>
+                <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
+                <circle cx="8.5" cy="15.5" r="1.5" fill="currentColor"></circle>
+                <circle cx="15.5" cy="15.5" r="1.5" fill="currentColor"></circle>
               </svg>
             )}
-            <span>{opt.label}</span>
+            <span className="pill-text">{opt.label}</span>
           </button>
         );
       })}

@@ -1081,11 +1081,24 @@
 }
 
 .connect-external-badge {
-  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
   color: var(--text-subtle);
   transition: all 0.25s ease;
   margin-left: auto;
   flex-shrink: 0;
+}
+
+.connect-arrow-svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.25s ease;
 }
 
 /* Individual Platform Styling */
@@ -1111,7 +1124,11 @@
   transform: scale(1.08);
 }
 .linkedin-card:hover .connect-external-badge {
-  color: #0a66c2;
+  background: rgba(10, 102, 194, 0.2);
+  border-color: rgba(10, 102, 194, 0.4);
+  color: #38bdf8;
+}
+.linkedin-card:hover .connect-arrow-svg {
   transform: translate(2px, -2px);
 }
 .linkedin-card:hover .connect-meta {
@@ -1139,7 +1156,11 @@
   transform: scale(1.08);
 }
 .instagram-card:hover .connect-external-badge {
-  color: #f43f5e;
+  background: rgba(225, 48, 108, 0.2);
+  border-color: rgba(225, 48, 108, 0.4);
+  color: #fb7185;
+}
+.instagram-card:hover .connect-arrow-svg {
   transform: translate(2px, -2px);
 }
 .instagram-card:hover .connect-meta {
@@ -1168,7 +1189,11 @@
   transform: scale(1.08);
 }
 .github-card:hover .connect-external-badge {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.25);
   color: #ffffff;
+}
+.github-card:hover .connect-arrow-svg {
   transform: translate(2px, -2px);
 }
 .github-card:hover .connect-meta {

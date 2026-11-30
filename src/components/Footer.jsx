@@ -6,7 +6,7 @@ export default function Footer({ onOpenHelp }) {
       {/* Keyboard Shortcuts Hint Bar */}
       <div className="keyboard-hint" aria-hidden="true">
         <span><kbd>1</kbd>-<kbd>9</kbd> Place Move</span>
-        <span><kbd>&larr;&uarr;&darr;&rarr;</kbd> Navigate</span>
+        <span><kbd>←↑↓→</kbd> Navigate</span>
         <span><kbd>R</kbd> Restart</span>
         <span><kbd>M</kbd> Mute</span>
       </div>
@@ -42,9 +42,14 @@ export default function Footer({ onOpenHelp }) {
             <div className="connect-details">
               <span className="connect-platform-label">LinkedIn</span>
               <span className="connect-handle-text">@adityanathpatel</span>
-              <span className="connect-meta">Let's Connect &rarr;</span>
+              <span className="connect-meta">Let's Connect →</span>
             </div>
-            <div className="connect-external-badge" aria-hidden="true">&nearr;</div>
+            <div className="connect-external-badge" aria-hidden="true">
+              <svg className="connect-arrow-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </div>
           </a>
 
           {/* Instagram Card */}
@@ -66,9 +71,14 @@ export default function Footer({ onOpenHelp }) {
             <div className="connect-details">
               <span className="connect-platform-label">Instagram</span>
               <span className="connect-handle-text">@aditya.dhanus</span>
-              <span className="connect-meta">Follow Journey &rarr;</span>
+              <span className="connect-meta">Follow Journey →</span>
             </div>
-            <div className="connect-external-badge" aria-hidden="true">&nearr;</div>
+            <div className="connect-external-badge" aria-hidden="true">
+              <svg className="connect-arrow-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </div>
           </a>
 
           {/* GitHub Card */}
@@ -88,9 +98,14 @@ export default function Footer({ onOpenHelp }) {
             <div className="connect-details">
               <span className="connect-platform-label">GitHub</span>
               <span className="connect-handle-text">@adityanathpatel</span>
-              <span className="connect-meta">View Code &rarr;</span>
+              <span className="connect-meta">View Code →</span>
             </div>
-            <div className="connect-external-badge" aria-hidden="true">&nearr;</div>
+            <div className="connect-external-badge" aria-hidden="true">
+              <svg className="connect-arrow-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </div>
           </a>
         </div>
       </section>

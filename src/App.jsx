@@ -35,14 +35,6 @@ export default function App() {
   const [onlineScores, setOnlineScores] = useState({ X: 0, O: 0, ties: 0 });
   const onlineSessionRef = useRef(null);
 
-  // Online roles deterministically assign Host = X (first) and Guest = O (second).
-  // Deriving activeHumanSymbol keeps the user's PvC symbol preference untouched.
-  const activeHumanSymbol = gameMode === 'online'
-    ? (onlineRole === 'guest' ? 'O' : 'X')
-    : humanSymbol;
-  // Isolate online match tallies from localStorage so remote peers cannot wipe local stats.
-  const activeScores = gameMode === 'online' ? onlineScores : scores;
-
   // Game Board & Play State
   const [board, setBoard] = useState(Array(9).fill(null));
   const [currentPlayer, setCurrentPlayer] = useState('X');
@@ -79,6 +71,15 @@ export default function App() {
   // Modal Dialogs State
   const [isResultModalOpen, setIsResultModalOpen] = useState(false);
   const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
+
+  // Derived Gameplay Values (declared after all useState hooks to avoid TDZ issues)
+  // Online roles deterministically assign Host = X (first) and Guest = O (second).
+  // Deriving activeHumanSymbol keeps the user's PvC symbol preference untouched.
+  const activeHumanSymbol = gameMode === 'online'
+    ? (onlineRole === 'guest' ? 'O' : 'X')
+    : humanSymbol;
+  // Isolate online match tallies from localStorage so remote peers cannot wipe local stats.
+  const activeScores = gameMode === 'online' ? onlineScores : scores;
 
   // Mirror volatile state in refs so long-lived P2P callbacks and scheduled
   // timers always observe live values without re-binding OnlineSession listeners.

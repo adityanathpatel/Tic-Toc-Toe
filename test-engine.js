@@ -364,30 +364,30 @@ assert(simTurnTimeRemaining === 10, 'Turn timer initialized to 10 seconds per pl
 simTurnTimeRemaining -= 1;
 assert(simTurnTimeRemaining === 9, 'Turn timer ticks down on interval');
 
-// 5. Preview Board State and Navigation
-let simIsPreviewingBoard = false;
+// 5. Preview Board directly opens Leaderboard without intermediate choice
+let simIsLeaderboardModalOpen = false;
 let simIsResultModalOpen = true;
 
 function onSimPreviewBoard() {
   simIsResultModalOpen = false;
-  simIsPreviewingBoard = true;
+  simIsLeaderboardModalOpen = true;
 }
 
 onSimPreviewBoard();
-assert(simIsPreviewingBoard === true, 'Clicking Preview Board sets previewing state');
-assert(simIsResultModalOpen === false, 'Clicking Preview Board closes result modal to reveal the board');
+assert(simIsLeaderboardModalOpen === true, 'Clicking Preview Board directly opens the Leaderboard modal without intermediate prompt');
+assert(simIsResultModalOpen === false, 'Clicking Preview Board dismisses the result dialog');
 
-// 6. Back to Game returns to match / restores modal if round finished
-function onSimBackToGame(isRoundOver = true) {
-  simIsPreviewingBoard = false;
-  if (isRoundOver) {
-    simIsResultModalOpen = true;
-  }
+// 6. Back to Game directly continues gameplay without re-prompting or asking again
+function onSimBackToGame() {
+  simIsLeaderboardModalOpen = false;
+  simIsResultModalOpen = false;
+  simIsGameActive = true;
 }
 
-onSimBackToGame(true);
-assert(simIsPreviewingBoard === false, 'Back to Game dismisses the preview banner');
-assert(simIsResultModalOpen === true, 'Back to Game restores the game result options when round concluded');
+onSimBackToGame();
+assert(simIsLeaderboardModalOpen === false, 'Clicking Back to Game closes the leaderboard modal');
+assert(simIsResultModalOpen === false, 'Back to Game does not re-open the replay/result modal');
+assert(simIsGameActive === true, 'Back to Game directly continues active gameplay for the next round');
 
 // Summary
 console.log('\n========================================');

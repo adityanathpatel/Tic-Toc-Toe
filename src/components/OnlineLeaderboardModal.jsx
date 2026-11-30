@@ -18,14 +18,12 @@ export default function OnlineLeaderboardModal({
   roomCode = '',
   opponentExited = false,
   onBackToGame,
-  onPreviewBoard,
   onExitGame,
   onClose
 }) {
   if (!isOpen) return null;
 
   const handleBack = onBackToGame || onClose;
-  const handlePreview = onPreviewBoard || onClose;
 
   // Determine player identities based on gameMode
   let p1Name = 'Player 1';
@@ -217,7 +215,7 @@ export default function OnlineLeaderboardModal({
           </div>
         </div>
 
-        {/* Action Controls: Option to Back to Game, Preview Board, and Exit Game */}
+        {/* Action Controls: ONLY TWO OPTIONS (Back to Game and End Game) */}
         <div className="modal-buttons leaderboard-buttons">
           <button
             type="button"
@@ -232,34 +230,20 @@ export default function OnlineLeaderboardModal({
             <span>Back to Game</span>
           </button>
 
-          <button
-            type="button"
-            id="leaderboardPreviewBtn"
-            className="modal-btn close-btn"
-            onClick={handlePreview}
-            title="Preview board layout"
-          >
-            <svg className="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-              <circle cx="12" cy="12" r="3"></circle>
-            </svg>
-            <span>Preview Board</span>
-          </button>
-
           {onExitGame && (
             <button
               type="button"
               id="leaderboardExitBtn"
               className="modal-btn exit-game-leaderboard-btn"
               onClick={onExitGame}
-              title="Exit to mode setup"
+              title="End game and return to menu"
             >
               <svg className="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
                 <polyline points="16 17 21 12 16 7"></polyline>
                 <line x1="21" y1="12" x2="9" y2="12"></line>
               </svg>
-              <span>Exit Game</span>
+              <span>End Game</span>
             </button>
           )}
         </div>

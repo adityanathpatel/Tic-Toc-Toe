@@ -591,31 +591,6 @@ export default function App() {
     executeMove(autoIndex, currentSymbol);
   }, [executeMove]);
 
-  // Preview Board handler: closes dialogs so user can examine the board with floating action bar
-  const handlePreviewBoard = useCallback(() => {
-    sound.playClick();
-    setIsResultModalOpen(false);
-    setIsLeaderboardModalOpen(false);
-    setIsPreviewingBoard(true);
-  }, []);
-
-  // Back to Game handler: returns smoothly to active gameplay or re-opens result dialog if round finished
-  const handleBackToGame = useCallback(() => {
-    sound.playClick();
-    setIsPreviewingBoard(false);
-    setIsLeaderboardModalOpen(false);
-
-    if (!isGameActiveRef.current && (winnerRef.current || isDrawRef.current)) {
-      setIsResultModalOpen(true);
-    }
-  }, []);
-
-  // Show Leaderboard handler
-  const handleShowLeaderboard = useCallback(() => {
-    sound.playClick();
-    setIsLeaderboardModalOpen(true);
-  }, []);
-
   // Handle cell interaction
   const handleCellClick = useCallback((index) => {
     if (!isGameStartedRef.current || !isGameActiveRef.current) {
@@ -852,6 +827,33 @@ export default function App() {
     }
     startRound(resolveStarter(pvcFirstTurnRef.current, lastStarterRef.current));
   }, [gameMode, startRound]);
+
+  // Preview Board handler: directly opens the leaderboard modal without intermediate prompt
+  const handlePreviewBoard = useCallback(() => {
+    sound.playClick();
+    setIsResultModalOpen(false);
+    setIsPreviewingBoard(false);
+    setIsLeaderboardModalOpen(true);
+  }, []);
+
+  // Back to Game handler: directly continues gameplay without re-prompting or asking again
+  const handleBackToGame = useCallback(() => {
+    sound.playClick();
+    setIsPreviewingBoard(false);
+    setIsLeaderboardModalOpen(false);
+    setIsResultModalOpen(false);
+
+    // If the round has ended, directly continue into the next round!
+    if (!isGameActiveRef.current && (winnerRef.current || isDrawRef.current)) {
+      handleRestartRound();
+    }
+  }, [handleRestartRound]);
+
+  // Show Leaderboard handler
+  const handleShowLeaderboard = useCallback(() => {
+    sound.playClick();
+    setIsLeaderboardModalOpen(true);
+  }, []);
 
   // Update who plays first in vs Computer mode ('X' | 'random' | 'O').
   // Disallows editing once a round has started until the game ends.
@@ -1097,47 +1099,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* Preview Board Floating Banner */}
-            {isPreviewingBoard && (
-              <div className="preview-board-banner" role="status">
-                <div className="preview-banner-info">
-                  <span className="preview-banner-dot" aria-hidden="true"></span>
-                  <span className="preview-banner-text">Previewing Board</span>
-                </div>
-                <div className="preview-banner-actions">
-                  <button
-                    type="button"
-                    id="previewShowLeaderboardBtn"
-                    className="preview-action-btn leaderboard-action"
-                    onClick={handleShowLeaderboard}
-                  >
-                    🏆 Show Leaderboard
-                  </button>
-                  <button
-                    type="button"
-                    id="previewBackToGameBtn"
-                    className="preview-action-btn back-action"
-                    onClick={handleBackToGame}
-                  >
-                    ◀ Back to Game
-                  </button>
-                  {!isGameActive && (
-                    <button
-                      type="button"
-                      id="previewPlayAgainBtn"
-                      className="preview-action-btn play-again-action"
-                      onClick={() => {
-                        setIsPreviewingBoard(false);
-                        handleRestartRound();
-                      }}
-                    >
-                      ▶ Play Again
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
             {/* Online Live Card (when playing online) */}
             {gameMode === 'online' && (
               <OnlineRoomPanel
@@ -1240,7 +1201,6 @@ export default function App() {
         roomCode={roomCode}
         opponentExited={onlineOpponentExited}
         onBackToGame={handleBackToGame}
-        onPreviewBoard={handlePreviewBoard}
         onExitGame={handleEndGame}
         onClose={() => setIsLeaderboardModalOpen(false)}
       />

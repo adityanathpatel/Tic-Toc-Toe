@@ -734,6 +734,32 @@
   letter-spacing: 0.2px;
 }
 
+.status-win-text {
+  color: #10b981;
+  font-weight: 800;
+  text-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+}
+
+.status-loss-text {
+  color: #ef4444;
+  font-weight: 800;
+  text-shadow: 0 0 10px rgba(239, 68, 68, 0.4);
+}
+
+.status-opp-lost {
+  color: #ef4444;
+  font-weight: 700;
+  opacity: 0.95;
+  text-shadow: 0 0 8px rgba(239, 68, 68, 0.3);
+}
+
+.status-opp-win {
+  color: #10b981;
+  font-weight: 700;
+  opacity: 0.95;
+  text-shadow: 0 0 8px rgba(16, 185, 129, 0.3);
+}
+
 /* ==========================================================================
    Game Board
    ========================================================================== */
@@ -1664,6 +1690,53 @@
   -webkit-text-fill-color: transparent;
   text-shadow: 0 0 30px rgba(239, 68, 68, 0.5);
   filter: drop-shadow(0 0 12px rgba(239, 68, 68, 0.45));
+}
+
+.modal-opp-banner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.35rem 1rem;
+  border-radius: var(--radius-full);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  margin-bottom: 0.85rem;
+  position: relative;
+  z-index: 2;
+  transition: all var(--transition-base);
+}
+
+.modal-opp-banner.opp-lost-badge {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #ef4444;
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.2);
+}
+
+.modal-opp-banner.opp-won-badge {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  color: #10b981;
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.2);
+}
+
+.opp-banner-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.opp-lost-badge .opp-banner-dot {
+  background: #ef4444;
+  box-shadow: 0 0 6px #ef4444;
+}
+
+.opp-won-badge .opp-banner-dot {
+  background: #10b981;
+  box-shadow: 0 0 6px #10b981;
 }
 
 .modal-message {

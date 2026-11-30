@@ -27,20 +27,21 @@ export default function StatusIndicator({
   if (!isGameActive) {
     if (winner) {
       if (gameMode === 'pvc' || gameMode === 'online') {
+        const oppName = gameMode === 'pvc' ? 'Computer' : 'Opponent';
         if (winner === humanSymbol) {
-          statusText = 'You Won!';
+          statusText = `You Won! (${oppName} Lost)`;
           dotStyle = { background: 'var(--x-primary)' };
         } else {
           isLoss = true;
-          statusText = 'You Lost!';
+          statusText = `You Lost! (${oppName} Won)`;
           dotStyle = { background: '#ef4444' };
         }
       } else {
-        // PvP local mode: highlight who lost in red
-        isLoss = true;
+        // PvP local mode: highlight who won and who lost
+        const winnerName = winner === 'X' ? 'Player 1 (X)' : 'Player 2 (O)';
         const loserName = winner === 'X' ? 'Player 2 (O)' : 'Player 1 (X)';
-        statusText = `${loserName} Lost!`;
-        dotStyle = { background: '#ef4444' };
+        statusText = `${winnerName} Wins! • ${loserName} Lost`;
+        dotStyle = { background: winner === 'X' ? 'var(--x-primary)' : 'var(--o-primary)' };
       }
     } else if (isDraw) {
       statusText = "It's a Draw!";
@@ -109,7 +110,30 @@ export default function StatusIndicator({
             </svg>
           )}
         </div>
-        <span className="status-text" id="statusText">{statusText}</span>
+        <span className="status-text" id="statusText">
+          {!isGameActive && winner ? (
+            gameMode === 'pvc' || gameMode === 'online' ? (
+              winner === humanSymbol ? (
+                <>
+                  <span className="status-win-text">You Won!</span>{' '}
+                  <span className="status-opp-lost">({gameMode === 'pvc' ? 'Computer' : 'Opponent'} Lost)</span>
+                </>
+              ) : (
+                <>
+                  <span className="status-loss-text">You Lost!</span>{' '}
+                  <span className="status-opp-win">({gameMode === 'pvc' ? 'Computer' : 'Opponent'} Won)</span>
+                </>
+              )
+            ) : (
+              <>
+                <span className="status-win-text">{winner === 'X' ? 'Player 1 (X)' : 'Player 2 (O)'} Wins!</span>{' '}
+                <span className="status-loss-text">• {winner === 'X' ? 'Player 2 (O)' : 'Player 1 (X)'} Lost</span>
+              </>
+            )
+          ) : (
+            statusText
+          )}
+        </span>
       </div>
     </div>
   );

@@ -17,6 +17,7 @@ export default function ResultModal({
 
   let heading = '';
   let subtext = '';
+  let opponentStatus = '';
   let badgeClass = 'modal-icon-badge';
   let badgeSymbol = '';
   let isLoss = false;
@@ -25,38 +26,42 @@ export default function ResultModal({
     if (gameMode === 'online') {
       if (winner === humanSymbol) {
         heading = 'You Won!';
-        subtext = 'Outstanding! You defeated your online opponent!';
+        opponentStatus = 'Opponent Lost';
+        subtext = 'Outstanding! You claimed the victory in this match.';
         badgeSymbol = '🏆';
         badgeClass += winner === 'X' ? ' x-winner' : ' o-winner';
       } else {
         isLoss = true;
         heading = 'You Lost!';
-        subtext = 'You were defeated in this match. Ready for a rematch?';
+        opponentStatus = 'Opponent Won';
+        subtext = 'Opponent claimed the victory this time. Ready for a rematch?';
         badgeSymbol = '✕';
         badgeClass += ' loss-loser';
       }
     } else if (gameMode === 'pvc') {
       if (winner === humanSymbol) {
         heading = 'You Won!';
+        opponentStatus = 'Computer Lost';
         subtext = 'Incredible! You defeated the computer!';
         badgeSymbol = '🏆';
         badgeClass += winner === 'X' ? ' x-winner' : ' o-winner';
       } else {
         isLoss = true;
         heading = 'You Lost!';
-        subtext = 'The computer claims victory. Ready for revenge?';
+        opponentStatus = 'Computer Won';
+        subtext = 'The computer claims victory this round. Ready for revenge?';
         badgeSymbol = '✕';
         badgeClass += ' loss-loser';
       }
     } else {
-      // 2 Players Local PvP: highlight who lost in red
-      isLoss = true;
+      // 2 Players Local PvP: states both who wins and who loses!
+      const winnerName = winner === 'X' ? 'Player 1 (X)' : 'Player 2 (O)';
       const loserName = winner === 'X' ? 'Player 2 (O)' : 'Player 1 (X)';
-      const winningName = winner === 'X' ? 'Player 1 (X)' : 'Player 2 (O)';
-      heading = `${loserName} Lost!`;
-      subtext = `${winningName} claimed victory in this round!`;
-      badgeSymbol = '✕';
-      badgeClass += ' loss-loser';
+      heading = `${winnerName} Wins!`;
+      opponentStatus = `${loserName} Lost`;
+      subtext = `Decisive victory! ${winnerName} claimed the round.`;
+      badgeSymbol = winner === 'X' ? 'X' : 'O';
+      badgeClass += winner === 'X' ? ' x-winner' : ' o-winner';
     }
   } else if (isDraw) {
     badgeSymbol = '=';
@@ -106,6 +111,12 @@ export default function ResultModal({
         </div>
 
         <h2 className={`modal-title ${isLoss ? 'loss-title' : ''}`} id="modalHeading">{heading}</h2>
+        {opponentStatus && (
+          <div className={`modal-opp-banner ${isLoss ? 'opp-won-badge' : 'opp-lost-badge'}`}>
+            <span className="opp-banner-dot" aria-hidden="true"></span>
+            <span>{opponentStatus}</span>
+          </div>
+        )}
         <p className="modal-message" id="modalSubtext">{subtext}</p>
 
         <div className="modal-stats-summary" id="modalStats">

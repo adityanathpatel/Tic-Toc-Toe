@@ -11,13 +11,13 @@ export default function Header({ soundEnabled, onToggleSound, onOpenHelp }) {
           </div>
         </div>
         <div className="brand-text">
-          <div className="brand-title-row">
-            <h1 className="brand-title">TIC-TAC-TOE</h1>
+          <h1 className="brand-title">TIC-TAC-TOE</h1>
+          <span className="brand-subtitle">ULTIMATE ARENA</span>
+          <div className="brand-author-row">
             <span className="brand-author-badge" title="Created by Aditya Nath Patel">
-              by Aditya Nath Patel
+              BY ADITYA NATH PATEL
             </span>
           </div>
-          <p className="brand-subtitle">ULTIMATE ARENA &bull; BY ADITYA NATH PATEL</p>
         </div>
       </div>
 

@@ -18,6 +18,13 @@ const STORAGE_KEY_SCORES = 'ttt_react_scores_v1';
 const STORAGE_KEY_SOUND = 'ttt_react_sound_v1';
 const STORAGE_KEY_DIFFICULTY = 'ttt_react_difficulty_v1';
 const STORAGE_KEY_MODE = 'ttt_react_mode_v1';
+const ONLINE_FIRST_TURN_MODES = ['host', 'random', 'guest'];
+
+function resolveOnlineStarter(mode) {
+  if (mode === 'host') return 'X';
+  if (mode === 'guest') return 'O';
+  return Math.random() < 0.5 ? 'X' : 'O';
+}
 
 export default function App() {
   // Game Configuration State
@@ -30,6 +37,8 @@ export default function App() {
   const [onlineState, setOnlineState] = useState('idle'); // 'idle' | 'hosting' | 'joining' | 'connected'
   const [roomCode, setRoomCode] = useState('');
   const [onlineRole, setOnlineRole] = useState(null); // 'host' | 'guest'
+  const [onlineFirstTurn, setOnlineFirstTurn] = useState('host'); // 'host' | 'random' | 'guest'
+  const [onlineStarter, setOnlineStarter] = useState('X'); // 'X' | 'O'
   const [incomingEmote, setIncomingEmote] = useState(null);
   const [onlineErrorMessage, setOnlineErrorMessage] = useState('');
   const [onlineScores, setOnlineScores] = useState({ X: 0, O: 0, ties: 0 });
@@ -93,6 +102,9 @@ export default function App() {
   gameModeRef.current = gameMode;
   const activeHumanSymbolRef = useRef(activeHumanSymbol);
   activeHumanSymbolRef.current = activeHumanSymbol;
+  const onlineFirstTurnRef = useRef(onlineFirstTurn);
+  onlineFirstTurnRef.current = onlineFirstTurn;
+  const hasAppliedInitialRoundConfigRef = useRef(false);
   const resultTimerRef = useRef(null);
   const emoteTimerRef = useRef(null);
 
@@ -114,18 +126,20 @@ export default function App() {
     }, delayMs);
   }, []);
 
-  // Reset the board for a new round (X always opens in standard Tic-Tac-Toe).
-  const startRound = useCallback(() => {
+  // Reset the board for a new round (supports custom starter in online mode).
+  const startRound = useCallback((startingPlayer = 'X') => {
     if (resultTimerRef.current) {
       clearTimeout(resultTimerRef.current);
       resultTimerRef.current = null;
     }
+    const opener = startingPlayer === 'O' ? 'O' : 'X';
     const emptyBoard = Array(9).fill(null);
     boardRef.current = emptyBoard;
     isGameActiveRef.current = true;
-    currentPlayerRef.current = 'X';
+    currentPlayerRef.current = opener;
     setBoard(emptyBoard);
-    setCurrentPlayer('X');
+    setCurrentPlayer(opener);
+    setOnlineStarter(opener);
     setIsGameActive(true);
     setWinner(null);
     setWinningLine(null);
@@ -201,8 +215,28 @@ export default function App() {
       if (isValidIndex && isOpponentTurn && isGameActiveRef.current && boardRef.current[msg.index] === null) {
         executeMove(msg.index, msg.symbol);
       }
+    } else if (msg.type === 'ROUND_CONFIG') {
+      const hasValidMode = ONLINE_FIRST_TURN_MODES.includes(msg.firstTurnMode);
+      const hasValidStarter = msg.startingPlayer === 'X' || msg.startingPlayer === 'O';
+      if (hasValidMode) {
+        onlineFirstTurnRef.current = msg.firstTurnMode;
+        setOnlineFirstTurn(msg.firstTurnMode);
+      }
+      hasAppliedInitialRoundConfigRef.current = true;
+      const isFreshBoard = isGameActiveRef.current && boardRef.current.every(cell => cell === null);
+      if (hasValidStarter && (msg.resetRound || isFreshBoard)) {
+        startRound(msg.startingPlayer);
+      }
+      if (!msg.resetRound) {
+        sound.playClick();
+      }
     } else if (msg.type === 'RESTART') {
-      startRound();
+      if (ONLINE_FIRST_TURN_MODES.includes(msg.firstTurnMode)) {
+        onlineFirstTurnRef.current = msg.firstTurnMode;
+        setOnlineFirstTurn(msg.firstTurnMode);
+      }
+      const opener = msg.startingPlayer === 'O' ? 'O' : 'X';
+      startRound(opener);
       sound.playClick();
     } else if (msg.type === 'RESET_SCORES') {
       setOnlineScores({ X: 0, O: 0, ties: 0 });
@@ -225,6 +259,7 @@ export default function App() {
       onlineSessionRef.current = null;
     }
 
+    hasAppliedInitialRoundConfigRef.current = false;
     const newCode = generateRoomCode();
     setRoomCode(newCode);
     setOnlineRole('host');
@@ -235,11 +270,19 @@ export default function App() {
       role: 'host',
       roomCode: newCode,
       onConnected: () => {
+        const starter = resolveOnlineStarter(onlineFirstTurnRef.current);
         setOnlineState('connected');
         setOnlineErrorMessage('');
         setOnlineScores({ X: 0, O: 0, ties: 0 });
         sound.playClick();
-        startRound();
+        startRound(starter);
+        // Host acts as source of truth for the opening round's first-turn setting.
+        onlineSessionRef.current?.send({
+          type: 'ROUND_CONFIG',
+          firstTurnMode: onlineFirstTurnRef.current,
+          startingPlayer: starter,
+          resetRound: true
+        });
       },
       onDisconnected: () => {
         setOnlineState('hosting');
@@ -259,6 +302,7 @@ export default function App() {
       onlineSessionRef.current = null;
     }
 
+    hasAppliedInitialRoundConfigRef.current = false;
     setRoomCode(code);
     setOnlineRole('guest');
     setOnlineState('joining');
@@ -272,7 +316,10 @@ export default function App() {
         setOnlineErrorMessage('');
         setOnlineScores({ X: 0, O: 0, ties: 0 });
         sound.playClick();
-        startRound();
+        // Avoid overwriting ROUND_CONFIG if the host's sync message arrived first.
+        if (!hasAppliedInitialRoundConfigRef.current) {
+          startRound('X');
+        }
       },
       onDisconnected: () => {
         setOnlineState('idle');
@@ -467,10 +514,42 @@ export default function App() {
   const handleRestartRound = useCallback(() => {
     sound.playClick();
     if (gameMode === 'online' && onlineSessionRef.current) {
-      onlineSessionRef.current.send({ type: 'RESTART' });
+      const starter = resolveOnlineStarter(onlineFirstTurnRef.current);
+      onlineSessionRef.current.send({
+        type: 'RESTART',
+        firstTurnMode: onlineFirstTurnRef.current,
+        startingPlayer: starter
+      });
+      startRound(starter);
+      return;
     }
-    startRound();
+    startRound('X');
   }, [gameMode, startRound]);
+
+  // Update who plays first in Online mode ('host' | 'random' | 'guest') and sync peer.
+  const handleOnlineFirstTurnChange = useCallback((nextMode) => {
+    if (!ONLINE_FIRST_TURN_MODES.includes(nextMode)) return;
+
+    onlineFirstTurnRef.current = nextMode;
+    setOnlineFirstTurn(nextMode);
+    sound.playClick();
+
+    if (onlineState === 'connected' && onlineSessionRef.current) {
+      const starter = resolveOnlineStarter(nextMode);
+      const isFreshBoard = isGameActiveRef.current && boardRef.current.every(cell => cell === null);
+
+      onlineSessionRef.current.send({
+        type: 'ROUND_CONFIG',
+        firstTurnMode: nextMode,
+        startingPlayer: starter,
+        resetRound: false
+      });
+
+      if (isFreshBoard) {
+        startRound(starter);
+      }
+    }
+  }, [onlineState, startRound]);
 
   // Reset scores handler
   const handleResetScores = () => {
@@ -557,6 +636,10 @@ export default function App() {
             onlineState={onlineState}
             roomCode={roomCode}
             role={onlineRole}
+            firstTurnMode={onlineFirstTurn}
+            firstPlayerThisRound={onlineStarter}
+            isRoundFresh={isGameActive && board.every(cell => cell === null)}
+            onFirstTurnChange={handleOnlineFirstTurnChange}
             onHostRoom={handleHostRoom}
             onJoinRoom={handleJoinRoom}
             onLeaveRoom={handleLeaveRoom}

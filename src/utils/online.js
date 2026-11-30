@@ -146,8 +146,10 @@ export class OnlineSession {
 
     conn.on('open', () => {
       if (this.connection !== conn) return;
-      this.markConnected('webrtc');
+      // Send handshake before firing onConnected so initial session sync messages
+      // sent by onConnected arrive after the peer transitions to connected.
       this.send({ type: 'HANDSHAKE', role: this.role });
+      this.markConnected('webrtc');
     });
 
     conn.on('data', (data) => {
@@ -183,8 +185,8 @@ export class OnlineSession {
     }
 
     if (payload.type === 'HANDSHAKE_GUEST_HELLO' && this.role === 'host') {
-      this.markConnected('broadcast');
       this.sendBroadcast({ type: 'HANDSHAKE_HOST_WELCOME' });
+      this.markConnected('broadcast');
       return;
     }
 

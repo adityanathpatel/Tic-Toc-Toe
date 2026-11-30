@@ -1,9 +1,19 @@
 import React, { useState, useEffect } from 'react';
 
+const FIRST_TURN_OPTIONS = [
+  { id: 'host', label: 'Host (X)' },
+  { id: 'random', label: 'Random' },
+  { id: 'guest', label: 'Guest (O)' }
+];
+
 export default function OnlineRoomPanel({
   onlineState, // 'idle' | 'hosting' | 'joining' | 'connected'
   roomCode,
   role, // 'host' | 'guest'
+  firstTurnMode = 'host', // 'host' | 'random' | 'guest'
+  firstPlayerThisRound = 'X', // 'X' | 'O'
+  isRoundFresh = true,
+  onFirstTurnChange,
   onHostRoom,
   onJoinRoom,
   onLeaveRoom,
@@ -66,6 +76,64 @@ export default function OnlineRoomPanel({
     }
   };
 
+  const firstMoverIsLocal =
+    (role === 'host' && firstPlayerThisRound === 'X') ||
+    (role === 'guest' && firstPlayerThisRound === 'O');
+
+  const renderFirstTurnSection = () => {
+    let hintText = 'Applies next round';
+    if (onlineState !== 'connected' || isRoundFresh) {
+      hintText =
+        firstTurnMode === 'random'
+          ? 'Randomly picks X or O each round'
+          : firstTurnMode === 'guest'
+            ? 'Guest (O) opens the round'
+            : 'Host (X) opens the round';
+    }
+
+    return (
+      <div className="online-first-turn-section">
+        <div className="first-turn-header">
+          <span className="control-label" id="onlineFirstTurnLabel">Play First</span>
+          <span className="first-turn-hint">{hintText}</span>
+        </div>
+
+        <div className="pill-group first-turn-pills" role="radiogroup" aria-labelledby="onlineFirstTurnLabel">
+          {FIRST_TURN_OPTIONS.map((opt) => {
+            const isActive = firstTurnMode === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                id={`firstTurn-${opt.id}`}
+                className={`pill-btn ${isActive ? 'active' : ''}`}
+                role="radio"
+                aria-checked={isActive}
+                title={
+                  opt.id === 'random' && isActive && onlineState === 'connected' && isRoundFresh
+                    ? 'Click again to re-roll who plays first'
+                    : `Set first turn to ${opt.label}`
+                }
+                onClick={() => onFirstTurnChange?.(opt.id)}
+              >
+                {opt.id === 'random' && (
+                  <svg className="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="16 3 21 3 21 8"></polyline>
+                    <line x1="4" y1="20" x2="21" y2="3"></line>
+                    <polyline points="21 16 21 21 16 21"></polyline>
+                    <line x1="15" y1="15" x2="21" y2="21"></line>
+                    <line x1="4" y1="4" x2="9" y2="9"></line>
+                  </svg>
+                )}
+                <span>{opt.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <section className="online-room-panel" aria-label="Online multiplayer room">
       {/* 1. Connected State */}
@@ -89,11 +157,23 @@ export default function OnlineRoomPanel({
 
           <div className="player-assignment-pill">
             {role === 'host' ? (
-              <span>You are <strong className="sym-x">Player X</strong> (Goes First) &bull; Opponent is <strong className="sym-o">Player O</strong></span>
+              <span>
+                You are <strong className="sym-x">Player X</strong> (Host) &bull; Opponent is <strong className="sym-o">Player O</strong>
+              </span>
             ) : (
-              <span>You are <strong className="sym-o">Player O</strong> (Goes Second) &bull; Opponent is <strong className="sym-x">Player X</strong></span>
+              <span>
+                You are <strong className="sym-o">Player O</strong> (Guest) &bull; Opponent is <strong className="sym-x">Player X</strong>
+              </span>
             )}
+            <span className="first-mover-note">
+              {' '}&bull; First move:{' '}
+              <strong className={firstPlayerThisRound === 'X' ? 'sym-x' : 'sym-o'}>
+                {firstMoverIsLocal ? `You (${firstPlayerThisRound})` : `Opponent (${firstPlayerThisRound})`}
+              </strong>
+            </span>
           </div>
+
+          {renderFirstTurnSection()}
 
           {/* Quick Reaction Emotes */}
           <div className="emote-bar" aria-label="Send reaction to opponent">
@@ -217,6 +297,8 @@ export default function OnlineRoomPanel({
                 <span className="radar-pulse" aria-hidden="true"></span>
                 <span className="waiting-text">Waiting for opponent to paste code &amp; join...</span>
               </div>
+
+              {renderFirstTurnSection()}
             </div>
           ) : (
             /* Join View */

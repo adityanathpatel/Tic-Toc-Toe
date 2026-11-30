@@ -11,7 +11,7 @@ export default function OnlineRoomPanel({
   onlineState, // 'idle' | 'hosting' | 'joining' | 'connected'
   roomCode,
   role, // 'host' | 'guest'
-  firstTurnMode = 'host', // 'host' | 'random' | 'guest'
+  firstTurnMode = 'random', // 'host' | 'random' | 'guest'
   firstPlayerThisRound = 'X', // 'X' | 'O'
   isRoundFresh = true,
   isGameActive = true,

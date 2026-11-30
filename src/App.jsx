@@ -55,11 +55,11 @@ export default function App() {
   const [aiDifficulty, setAiDifficulty] = useState(() => localStorage.getItem(STORAGE_KEY_DIFFICULTY) || 'unbeatable');
   const [pvcFirstTurn, setPvcFirstTurn] = useState(() => {
     const stored = localStorage.getItem(STORAGE_KEY_PVC_FIRST_TURN);
-    return PVC_FIRST_TURN_MODES.includes(stored) ? stored : 'X';
+    return PVC_FIRST_TURN_MODES.includes(stored) ? stored : 'random';
   });
   const [pvpFirstTurn, setPvpFirstTurn] = useState(() => {
     const stored = localStorage.getItem(STORAGE_KEY_PVP_FIRST_TURN);
-    return PVP_FIRST_TURN_MODES.includes(stored) ? stored : 'X';
+    return PVP_FIRST_TURN_MODES.includes(stored) ? stored : 'random';
   });
   const humanSymbol = 'X';
   const aiSymbol = 'O';
@@ -68,8 +68,21 @@ export default function App() {
   const [onlineState, setOnlineState] = useState('idle'); // 'idle' | 'hosting' | 'joining' | 'connected'
   const [roomCode, setRoomCode] = useState('');
   const [onlineRole, setOnlineRole] = useState(null); // 'host' | 'guest'
-  const [onlineFirstTurn, setOnlineFirstTurn] = useState('host'); // 'host' | 'random' | 'guest'
-  const [roundStarter, setRoundStarter] = useState('X'); // 'X' | 'O'
+  const [onlineFirstTurn, setOnlineFirstTurn] = useState('random'); // 'host' | 'random' | 'guest'
+  const [roundStarter, setRoundStarter] = useState(() => {
+    const initialMode = localStorage.getItem(STORAGE_KEY_MODE) || 'pvc';
+    if (initialMode === 'pvp') {
+      const storedPvp = localStorage.getItem(STORAGE_KEY_PVP_FIRST_TURN);
+      const mode = PVP_FIRST_TURN_MODES.includes(storedPvp) ? storedPvp : 'random';
+      return resolveStarter(mode);
+    }
+    if (initialMode === 'pvc') {
+      const storedPvc = localStorage.getItem(STORAGE_KEY_PVC_FIRST_TURN);
+      const mode = PVC_FIRST_TURN_MODES.includes(storedPvc) ? storedPvc : 'random';
+      return resolveStarter(mode);
+    }
+    return resolveStarter('random');
+  });
   const [isGameStarted, setIsGameStarted] = useState(false);
   const [incomingEmote, setIncomingEmote] = useState(null);
   const [onlineErrorMessage, setOnlineErrorMessage] = useState('');
@@ -78,17 +91,7 @@ export default function App() {
 
   // Game Board & Play State
   const [board, setBoard] = useState(Array(9).fill(null));
-  const [currentPlayer, setCurrentPlayer] = useState(() => {
-    const initialMode = localStorage.getItem(STORAGE_KEY_MODE) || 'pvc';
-    if (initialMode === 'pvp') {
-      return resolveStarter(pvpFirstTurn);
-    }
-    if (initialMode === 'pvc') {
-      const storedPvc = localStorage.getItem(STORAGE_KEY_PVC_FIRST_TURN) || 'X';
-      return resolveStarter(storedPvc);
-    }
-    return 'X';
-  });
+  const [currentPlayer, setCurrentPlayer] = useState(() => roundStarter);
   const [isGameActive, setIsGameActive] = useState(true);
   const [winner, setWinner] = useState(null);
   const [winningLine, setWinningLine] = useState(null);

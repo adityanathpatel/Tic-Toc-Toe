@@ -7,7 +7,6 @@ import GameBoard from './components/GameBoard';
 import ActionToolbar from './components/ActionToolbar';
 import OnlineRoomPanel from './components/OnlineRoomPanel';
 import ModeSelector from './components/ModeSelector';
-import Footer from './components/Footer';
 import ResultModal from './components/ResultModal';
 import HelpModal from './components/HelpModal';
 import LiveBackground from './components/LiveBackground';
@@ -810,6 +809,7 @@ export default function App() {
               <ModeSelector
                 selectedMode={gameMode}
                 onSelectMode={handleSelectModeAndProceed}
+                onOpenHelp={() => setIsHelpModalOpen(true)}
               />
             ) : (
               <>
@@ -943,11 +943,6 @@ export default function App() {
               onEndGame={handleEndGame}
             />
           </div>
-        )}
-
-        {/* Footer shown only on the dashboard (mode selection); hidden after selecting a mode and during active gameplay */}
-        {!isGameStarted && setupStep === 'mode' && (
-          <Footer onOpenHelp={() => setIsHelpModalOpen(true)} />
         )}
       </div>
 

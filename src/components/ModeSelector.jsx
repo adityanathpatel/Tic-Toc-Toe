@@ -1,7 +1,8 @@
 import React from 'react';
 import { sound } from '../utils/sound';
+import Footer from './Footer';
 
-export default function ModeSelector({ selectedMode, onSelectMode }) {
+export default function ModeSelector({ selectedMode, onSelectMode, onOpenHelp }) {
   const handleCardClick = (mode) => {
     try {
       sound.playClick();
@@ -152,6 +153,9 @@ export default function ModeSelector({ selectedMode, onSelectMode }) {
           <span className="corner-bracket bottom-right" aria-hidden="true">]</span>
         </button>
       </div>
+
+      {/* Footer exclusively on the main dashboard */}
+      <Footer onOpenHelp={onOpenHelp} />
     </div>
   );
 }

@@ -155,7 +155,7 @@ Follow these steps to run the project locally.
 **1. Clone the repository**
 
 ```bash
-git clone https://github.com/AdityaNathPatel/Tic-Toc-Toe.git
+git clone https://github.com/adityanathpatel/Tic-Toc-Toe.git
 ```
 
 **2. Navigate to the project directory**
@@ -220,7 +220,7 @@ Interested in **Software Development, Artificial Intelligence, Machine Learning*
 
 ### Connect with Me
 
-- **GitHub:** [@AdityaNathPatel](https://github.com/AdityaNathPatel)
+- **GitHub:** [@AdityaNathPatel](https://github.com/adityanathpatel)
 - **LinkedIn:** [Aditya Nath Patel](https://www.linkedin.com/in/adityanathpatel/)
 - **Instagram:** [@aditya.dhanus](https://www.instagram.com/aditya.dhanus/)
 

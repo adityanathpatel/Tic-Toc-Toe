@@ -652,6 +652,25 @@
   box-shadow: 0 4px 22px rgba(245, 158, 11, 0.25);
 }
 
+.status-chip.chip-loss {
+  border-color: rgba(239, 68, 68, 0.65);
+  background: rgba(239, 68, 68, 0.12);
+  box-shadow: 0 4px 24px rgba(239, 68, 68, 0.35);
+}
+
+.status-chip.chip-loss .status-text {
+  color: #ef4444;
+  font-weight: 800;
+  text-shadow: 0 0 12px rgba(239, 68, 68, 0.6);
+}
+
+.chip-loss-svg {
+  width: 15px;
+  height: 15px;
+  color: #ef4444;
+  filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.7));
+}
+
 .turn-indicator-badge {
   display: inline-flex;
   align-items: center;
@@ -1609,6 +1628,25 @@
   box-shadow: 0 0 30px var(--tie-glow);
 }
 
+.modal-icon-badge.loss-loser {
+  border-color: #ef4444;
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.15);
+  box-shadow: 0 0 32px rgba(239, 68, 68, 0.5), inset 0 0 15px rgba(239, 68, 68, 0.2);
+  animation: lossPulse 1.8s infinite alternate ease-in-out;
+}
+
+@keyframes lossPulse {
+  0% {
+    box-shadow: 0 0 20px rgba(239, 68, 68, 0.35);
+    transform: scale(0.98);
+  }
+  100% {
+    box-shadow: 0 0 35px rgba(239, 68, 68, 0.65);
+    transform: scale(1.03);
+  }
+}
+
 .modal-title {
   font-family: var(--font-heading);
   font-size: 1.6rem;
@@ -1617,6 +1655,15 @@
   color: #ffffff;
   position: relative;
   z-index: 2;
+}
+
+.modal-title.loss-title {
+  color: #ef4444;
+  background: linear-gradient(135deg, #fca5a5 0%, #ef4444 50%, #b91c1c 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 30px rgba(239, 68, 68, 0.5);
+  filter: drop-shadow(0 0 12px rgba(239, 68, 68, 0.45));
 }
 
 .modal-message {

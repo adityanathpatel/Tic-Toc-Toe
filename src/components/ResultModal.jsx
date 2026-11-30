@@ -15,8 +15,59 @@ export default function ResultModal({
   const canvasRef = useRef(null);
   const confettiRef = useRef(null);
 
+  let heading = '';
+  let subtext = '';
+  let badgeClass = 'modal-icon-badge';
+  let badgeSymbol = '';
+  let isLoss = false;
+
+  if (winner) {
+    if (gameMode === 'online') {
+      if (winner === humanSymbol) {
+        heading = 'You Won!';
+        subtext = 'Outstanding! You defeated your online opponent!';
+        badgeSymbol = '🏆';
+        badgeClass += winner === 'X' ? ' x-winner' : ' o-winner';
+      } else {
+        isLoss = true;
+        heading = 'You Lost!';
+        subtext = 'You were defeated in this match. Ready for a rematch?';
+        badgeSymbol = '✕';
+        badgeClass += ' loss-loser';
+      }
+    } else if (gameMode === 'pvc') {
+      if (winner === humanSymbol) {
+        heading = 'You Won!';
+        subtext = 'Incredible! You defeated the computer!';
+        badgeSymbol = '🏆';
+        badgeClass += winner === 'X' ? ' x-winner' : ' o-winner';
+      } else {
+        isLoss = true;
+        heading = 'You Lost!';
+        subtext = 'The computer claims victory. Ready for revenge?';
+        badgeSymbol = '✕';
+        badgeClass += ' loss-loser';
+      }
+    } else {
+      // 2 Players Local PvP: highlight who lost in red
+      isLoss = true;
+      const loserName = winner === 'X' ? 'Player 2 (O)' : 'Player 1 (X)';
+      const winningName = winner === 'X' ? 'Player 1 (X)' : 'Player 2 (O)';
+      heading = `${loserName} Lost!`;
+      subtext = `${winningName} claimed victory in this round!`;
+      badgeSymbol = '✕';
+      badgeClass += ' loss-loser';
+    }
+  } else if (isDraw) {
+    badgeSymbol = '=';
+    badgeClass += ' tie-winner';
+    heading = "It's a Stalemate!";
+    subtext = 'A hard-fought draw. Perfectly matched opponents!';
+  }
+
   useEffect(() => {
-    if (isOpen && canvasRef.current && winner) {
+    // Only launch celebratory confetti on victory (never on defeat)
+    if (isOpen && canvasRef.current && winner && !isLoss) {
       if (!confettiRef.current) {
         confettiRef.current = new ConfettiSystem(canvasRef.current);
       }
@@ -30,47 +81,9 @@ export default function ResultModal({
         confettiRef.current.stop();
       }
     };
-  }, [isOpen, winner]);
+  }, [isOpen, winner, isLoss]);
 
   if (!isOpen) return null;
-
-  let heading = '';
-  let subtext = '';
-  let badgeClass = 'modal-icon-badge';
-  let badgeSymbol = '';
-
-  if (winner) {
-    badgeSymbol = winner;
-    if (winner === 'X') badgeClass += ' x-winner';
-    else badgeClass += ' o-winner';
-
-    if (gameMode === 'online') {
-      if (winner === humanSymbol) {
-        heading = 'You Won!';
-        subtext = 'Outstanding! You defeated your online opponent!';
-      } else {
-        heading = 'Opponent Won!';
-        subtext = 'Your opponent took victory this round. Ready for a rematch?';
-      }
-    } else if (gameMode === 'pvc') {
-      if (winner === humanSymbol) {
-        heading = 'You Won!';
-        subtext = 'Incredible! You defeated the computer!';
-      } else {
-        heading = 'Computer Won!';
-        subtext = 'The computer claims victory this time. Try again!';
-      }
-    } else {
-      const winnerName = winner === 'X' ? 'Player 1 (X)' : 'Player 2 (O)';
-      heading = `${winnerName} Won!`;
-      subtext = 'Great tactical battle and decisive victory!';
-    }
-  } else if (isDraw) {
-    badgeSymbol = '=';
-    badgeClass += ' tie-winner';
-    heading = "It's a Stalemate!";
-    subtext = 'A hard-fought draw. Perfectly matched opponents!';
-  }
 
   return (
     <div
@@ -92,7 +105,7 @@ export default function ResultModal({
           <span className="modal-sym" id="modalSymbolBadge">{badgeSymbol}</span>
         </div>
 
-        <h2 className="modal-title" id="modalHeading">{heading}</h2>
+        <h2 className={`modal-title ${isLoss ? 'loss-title' : ''}`} id="modalHeading">{heading}</h2>
         <p className="modal-message" id="modalSubtext">{subtext}</p>
 
         <div className="modal-stats-summary" id="modalStats">

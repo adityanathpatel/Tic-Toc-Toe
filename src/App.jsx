@@ -257,7 +257,18 @@ export default function App() {
 
       incrementScore(player);
 
-      sound.playWin();
+      // Play different audio based on victory vs defeat
+      if (gameModeRef.current === 'pvc' || gameModeRef.current === 'online') {
+        if (player === activeHumanSymbolRef.current) {
+          sound.playWin();
+        } else {
+          sound.playLoss();
+        }
+      } else {
+        // In 2-Player local PvP mode, play dramatic duel outcome sound
+        sound.playPvpLoss();
+      }
+
       scheduleResultModal(500);
       return;
     }

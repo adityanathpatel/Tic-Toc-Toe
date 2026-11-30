@@ -2,41 +2,52 @@
 
 ## Supported Versions
 
-We actively maintain and provide security updates for the following versions of **Tic-Tac-Toe Master**:
+This project does not currently have any official versioned releases.
 
-| Version | Supported          |
-| :------ | :----------------- |
-| 1.x.x   | :white_check_mark: |
-| < 1.0.0 | :x:                |
+Security fixes, if provided, will be made against the latest code available on the default branch.
 
----
+| Version | Support Status |
+| :--- | :--- |
+| Latest code on the default branch | Supported |
+| Older commits and unofficial versions | Not guaranteed |
 
 ## Reporting a Vulnerability
 
-We take the security of this project seriously. If you discover a security vulnerability, please follow responsible disclosure guidelines:
+The security of this project is important. If you discover a potential security vulnerability, please report it responsibly.
 
-1. **Do not disclose publicly**: Please avoid opening public issues or discussions for potential security vulnerabilities.
-2. **Submit a Private Report**: 
-   - Report the vulnerability securely via [GitHub Security Advisories](https://github.com/adityanathpatel/Tic-Toc-Toe/security/advisories/new).
-   - Alternatively, contact the repository maintainers through private GitHub communication channels.
-3. **What to Include**:
-   - Description of the vulnerability.
-   - Steps or proof-of-concept to reproduce the issue.
-   - Potential impact and suggested mitigation (if known).
+**Please do not publicly disclose security vulnerabilities through GitHub Issues, Discussions, or other public channels.**
 
----
+### How to Report
 
-## Response Timeline
+1. If GitHub Private Vulnerability Reporting is enabled for this repository, submit a report through [GitHub Security Advisories](https://github.com/AdityaNathPatel/Tic-Toc-Toe/security/advisories/new).
+2. If private reporting is unavailable, open a GitHub issue asking for a private way to contact the maintainer. Do not include sensitive vulnerability details in that issue.
 
-- **Acknowledgment**: Within 48 hours of receiving the report.
-- **Assessment & Triage**: Within 5 business days.
-- **Fix & Disclosure**: A security patch will be prepared, tested, and released promptly, followed by coordinated public disclosure.
+### What to Include
 
----
+When submitting a report, please provide:
 
-## Security Architecture
+- A clear description of the potential vulnerability.
+- Steps to reproduce the issue.
+- Its potential impact, if known.
+- Suggested mitigation or a possible fix, if available.
 
-- **Client-Side Game Execution**: Core game logic, Minimax AI, Web Audio synthesis, and 2D canvas confetti run entirely in the browser with zero analytics, tracking, or telemetry.
-- **Peer-to-Peer Online Mode**: Optional **Play Online** multiplayer establishes direct WebRTC DataChannels via PeerJS (using PeerJS signaling and Google/Twilio STUN servers for NAT traversal) and `BroadcastChannel` for same-browser tabs.
-- **External Typography**: Loads `Outfit` and `Plus Jakarta Sans` stylesheets from Google Fonts in `index.html`.
-- **Safe Storage**: Uses browser `localStorage` strictly for numerical local scores and non-sensitive UI preferences (mode, AI difficulty, sound mute state).
+Please avoid including passwords, personal information, or unrelated sensitive data in your report.
+
+## Response Process
+
+Reports will be reviewed as soon as reasonably possible.
+
+The maintainer will aim to:
+
+- Acknowledge receipt of the report.
+- Assess the reported issue and its potential impact.
+- Investigate and prepare a fix where appropriate.
+- Coordinate public disclosure after the issue has been addressed, where applicable.
+
+Response and resolution times may vary depending on the severity and complexity of the issue and the maintainer's availability.
+
+## Security Updates
+
+If a security issue is confirmed, appropriate fixes may be included in future updates to the project.
+
+Users are encouraged to use the latest code available on the default branch.

@@ -1,31 +1,50 @@
-# Contributor Code of Conduct
+# Code of Conduct
 
-## Our Pledge
+## Our Commitment
 
-We as members, contributors, and maintainers pledge to make participation in our project and community a harassment-free and inclusive experience for everyone, regardless of age, body size, disability, ethnicity, gender identity, level of experience, nationality, personal appearance, race, religion, or sexual identity.
+The Tic-Tac-Toe project aims to maintain a respectful, safe, and professional environment for everyone involved in its development and use.
 
-## Our Standards
+Everyone interacting with this project is expected to behave respectfully, regardless of their background, experience, identity, or opinions.
 
-Examples of behavior that contributes to a positive environment:
-- Using welcoming and inclusive language.
-- Being respectful of differing viewpoints and experiences.
-- Gracefully accepting constructive criticism.
-- Focusing on what is best for the community.
-- Showing empathy towards other community members.
+## Expected Behavior
 
-Examples of unacceptable behavior:
-- The use of sexualized language or imagery and unwelcome sexual attention.
-- Trolling, insulting or derogatory comments, and personal or political attacks.
-- Public or private harassment.
-- Publishing others' private information without explicit permission.
-- Other conduct which could reasonably be considered inappropriate in a professional setting.
+Everyone involved in the project is expected to:
 
-## Enforcement & Reporting
+- Use respectful and inclusive language.
+- Respect different opinions and perspectives.
+- Accept constructive feedback professionally.
+- Avoid personal attacks, harassment, and discrimination.
+- Respect the privacy of others.
+- Communicate responsibly and professionally.
 
-Project maintainers are responsible for clarifying standards of acceptable behavior and will take appropriate, fair, and corrective action in response to any instances of unacceptable behavior.
+## Unacceptable Behavior
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported by opening an issue or contacting the project maintainers through repository channels. All complaints will be reviewed and investigated promptly and fairly.
+The following behaviors are not acceptable:
+
+- Harassment, discrimination, or threats.
+- Insulting, abusive, or derogatory comments.
+- Unwelcome sexual attention or inappropriate conduct.
+- Sharing someone's private information without permission.
+- Deliberately disrupting project-related communication.
+- Any behavior that creates an unsafe or hostile environment.
+
+## Reporting and Enforcement
+
+Any concerns regarding unacceptable behavior should be reported directly to the project owner through an appropriate private communication channel.
+
+Reports will be reviewed fairly and handled as confidentially as reasonably possible.
+
+Depending on the severity of the situation, the project owner may take appropriate action, including:
+
+- Issuing a warning.
+- Restricting access to the project.
+- Removing access or permissions.
+- Taking further action when necessary.
+
+## Scope
+
+This Code of Conduct applies to anyone who has access to or interacts with the project and its associated communication channels.
 
 ## Attribution
 
-This Code of Conduct is adapted from the [Contributor Covenant](https://www.contributor-covenant.org/), version 2.1.
+This document is an independently adapted Code of Conduct for the Tic-Tac-Toe project.

@@ -945,8 +945,8 @@ export default function App() {
           </div>
         )}
 
-        {/* Footer shown only on Setup screen; hidden during active gameplay */}
-        {!isGameStarted && (
+        {/* Footer shown only on the dashboard (mode selection); hidden after selecting a mode and during active gameplay */}
+        {!isGameStarted && setupStep === 'mode' && (
           <Footer onOpenHelp={() => setIsHelpModalOpen(true)} />
         )}
       </div>

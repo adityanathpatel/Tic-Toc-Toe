@@ -9,6 +9,7 @@ import OnlineRoomPanel from './components/OnlineRoomPanel';
 import Footer from './components/Footer';
 import ResultModal from './components/ResultModal';
 import HelpModal from './components/HelpModal';
+import LiveBackground from './components/LiveBackground';
 import { checkWin, checkDraw, getBestMove } from './utils/minimax';
 import { sound } from './utils/sound';
 import { OnlineSession, generateRoomCode } from './utils/online';
@@ -527,11 +528,7 @@ export default function App() {
         return;
       }
     } catch {}
-
-    if (gameModeRef.current === 'online') {
-      handleHostRoom();
-    }
-  }, [handleHostRoom]);
+  }, []);
 
   // Cleanup online session and timers on unmount
   useEffect(() => {
@@ -600,12 +597,10 @@ export default function App() {
       localStorage.setItem(STORAGE_KEY_MODE, newMode);
       sound.playClick();
 
-      if (newMode === 'online') {
-        handleHostRoom();
-      } else if (isGameStartedRef.current) {
+      if (isGameStartedRef.current) {
         if (newMode === 'pvp') {
           startRound(resolveStarter(pvpFirstTurnRef.current, lastStarterRef.current));
-        } else {
+        } else if (newMode === 'pvc') {
           startRound(resolveStarter(pvcFirstTurnRef.current, lastStarterRef.current));
         }
       }
@@ -786,11 +781,7 @@ export default function App() {
 
   return (
     <>
-      <div className="app-background" aria-hidden="true">
-        <div className="ambient-glow glow-1"></div>
-        <div className="ambient-glow glow-2"></div>
-        <div className="glow-3"></div>
-      </div>
+      <LiveBackground />
 
       <div className="app-container">
         <Header

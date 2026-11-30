@@ -27,15 +27,30 @@ export default function OnlineRoomPanel({
   const [inputCode, setInputCode] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [activeTab, setActiveTab] = useState('host'); // 'host' | 'join'
 
-  // Pre-fill inputCode if roomCode was provided via URL
+  // Wizard flow step: 'choose' | 'host_setup' | 'join'
+  const [onlineStep, setOnlineStep] = useState(() => {
+    if (roomCode && onlineState === 'idle') return 'join';
+    if (onlineState === 'hosting' && roomCode) return 'host_waiting';
+    return 'choose';
+  });
+
+  // Sync state if roomCode was provided via URL query param
   useEffect(() => {
     if (roomCode && onlineState === 'idle') {
       setInputCode(roomCode);
-      setActiveTab('join');
+      setOnlineStep('join');
     }
   }, [roomCode, onlineState]);
+
+  // If host room is active with roomCode, ensure we are in waiting state
+  useEffect(() => {
+    if (onlineState === 'hosting' && roomCode) {
+      setOnlineStep('host_waiting');
+    } else if (onlineState === 'idle' && onlineStep === 'host_waiting') {
+      setOnlineStep('choose');
+    }
+  }, [onlineState, roomCode]);
 
   const handleCopyCode = async () => {
     try {
@@ -64,6 +79,7 @@ export default function OnlineRoomPanel({
       const cleaned = text.trim().replace(/\D/g, '').slice(0, 6);
       if (cleaned) {
         setInputCode(cleaned);
+        onClearError?.();
       }
     } catch {
       // Clipboard permissions denied
@@ -78,13 +94,25 @@ export default function OnlineRoomPanel({
     }
   };
 
+  const handleHostStartClick = () => {
+    onClearError?.();
+    onHostRoom();
+    setOnlineStep('host_waiting');
+  };
+
+  const handleCancelHost = () => {
+    onLeaveRoom?.();
+    setOnlineStep('choose');
+    onClearError?.();
+  };
+
   const firstMoverIsLocal =
     (role === 'host' && firstPlayerThisRound === 'X') ||
     (role === 'guest' && firstPlayerThisRound === 'O');
 
   const isGameInProgress = onlineState === 'connected' && isGameActive && !isRoundFresh;
 
-  const renderFirstTurnSection = () => {
+  const renderFirstTurnSection = (isSetupPhase = false) => {
     let hintText = 'Applies next round';
     if (isGameInProgress) {
       hintText = 'Locked until game ends';
@@ -95,8 +123,8 @@ export default function OnlineRoomPanel({
             ? 'Random: Guest (O) opens'
             : 'Random: Host (X) opens'
           : firstTurnMode === 'guest'
-            ? 'Guest (O) opens the round'
-            : 'Host (X) opens the round';
+            ? 'Guest (O) plays first move'
+            : 'You / Host (X) play first move';
     }
 
     return (
@@ -121,7 +149,7 @@ export default function OnlineRoomPanel({
 
   return (
     <section className="online-room-panel" aria-label="Online multiplayer room">
-      {/* 1. Connected State */}
+      {/* 1. Connected Live Match State */}
       {onlineState === 'connected' ? (
         <div className="online-connected-card">
           <div className="connected-header">
@@ -185,50 +213,8 @@ export default function OnlineRoomPanel({
           )}
         </div>
       ) : (
-        /* 2. Setup (Host / Join) State */
+        /* 2. Step-by-Step Online Setup Wizard (Choose -> Host Setup -> Code Display OR Join Code) */
         <div className="online-setup-card">
-          {/* Host / Join Tabs */}
-          <div className="online-tab-group" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'host'}
-              className={`online-tab ${activeTab === 'host' ? 'active' : ''}`}
-              onClick={() => {
-                setActiveTab('host');
-                onClearError?.();
-                if (onlineState !== 'hosting') {
-                  onHostRoom();
-                }
-              }}
-            >
-              <svg className="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="10"></circle>
-                <line x1="12" y1="8" x2="12" y2="16"></line>
-                <line x1="8" y1="12" x2="16" y2="12"></line>
-              </svg>
-              <span>Host Game</span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'join'}
-              className={`online-tab ${activeTab === 'join' ? 'active' : ''}`}
-              onClick={() => {
-                setActiveTab('join');
-                onClearError?.();
-              }}
-            >
-              <svg className="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
-                <polyline points="10 17 15 12 10 7"></polyline>
-                <line x1="15" y1="12" x2="3" y2="12"></line>
-              </svg>
-              <span>Join Game</span>
-            </button>
-          </div>
-
           {errorMessage && (
             <div className="online-error-banner" role="alert">
               <span>{errorMessage}</span>
@@ -236,11 +222,134 @@ export default function OnlineRoomPanel({
             </div>
           )}
 
-          {activeTab === 'host' ? (
-            /* Host View */
-            <div className="tab-panel host-panel">
-              <p className="tab-subtitle">Share this 6-digit code with your friend to connect instantly:</p>
-              
+          {/* STEP 1: Ask Host Game or Join Game */}
+          {onlineStep === 'choose' && (
+            <div className="online-wizard-choose">
+              <div className="wizard-step-header">
+                <span className="wizard-step-tag">Step 1 of 2</span>
+                <h3 className="wizard-step-title">Choose Online Mode</h3>
+                <p className="wizard-step-sub">Would you like to host a new match or join a friend's room?</p>
+              </div>
+
+              <div className="online-choice-grid">
+                <button
+                  type="button"
+                  id="chooseHostBtn"
+                  className="online-choice-card host-choice-card"
+                  onClick={() => {
+                    onClearError?.();
+                    setOnlineStep('host_setup');
+                  }}
+                >
+                  <div className="choice-card-glow"></div>
+                  <div className="choice-icon-box host-icon-box">
+                    <svg className="choice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                      <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                      <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                      <line x1="12" y1="20" x2="12.01" y2="20"></line>
+                    </svg>
+                  </div>
+                  <div className="choice-text-col">
+                    <span className="choice-title">Host Game</span>
+                    <span className="choice-desc">Set rules, choose who plays first, and get an invite code</span>
+                  </div>
+                  <span className="choice-arrow" aria-hidden="true">&rarr;</span>
+                </button>
+
+                <button
+                  type="button"
+                  id="chooseJoinBtn"
+                  className="online-choice-card join-choice-card"
+                  onClick={() => {
+                    onClearError?.();
+                    setOnlineStep('join');
+                  }}
+                >
+                  <div className="choice-card-glow"></div>
+                  <div className="choice-icon-box join-icon-box">
+                    <svg className="choice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                  </div>
+                  <div className="choice-text-col">
+                    <span className="choice-title">Join Game</span>
+                    <span className="choice-desc">Have a 6-digit room code? Enter or paste it here</span>
+                  </div>
+                  <span className="choice-arrow" aria-hidden="true">&rarr;</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 2A: Host Option -> Ask First for Play First (random, X, O) then Start Game */}
+          {onlineStep === 'host_setup' && (
+            <div className="online-wizard-host-setup">
+              <div className="wizard-step-header-with-back">
+                <button
+                  type="button"
+                  className="wizard-back-btn"
+                  onClick={() => {
+                    onClearError?.();
+                    setOnlineStep('choose');
+                  }}
+                  title="Back to mode choice"
+                >
+                  &larr; Back
+                </button>
+                <div className="header-titles">
+                  <span className="wizard-step-tag">Step 2: Host Settings</span>
+                  <h3 className="wizard-step-title">Configure Starting Player</h3>
+                </div>
+              </div>
+
+              <div className="host-config-card">
+                <p className="tab-subtitle">
+                  Select who gets the opening move before generating your private match code:
+                </p>
+
+                {renderFirstTurnSection(true)}
+
+                <div className="host-launch-action">
+                  <button
+                    type="button"
+                    id="hostStartGameBtn"
+                    className="start-game-btn host-start-btn"
+                    onClick={handleHostStartClick}
+                  >
+                    <div className="btn-glow-aura" aria-hidden="true"></div>
+                    <svg className="btn-icon play-btn-icon" viewBox="0 0 24 24" fill="currentColor">
+                      <polygon points="6 3 20 12 6 21 6 3"></polygon>
+                    </svg>
+                    <span className="btn-main-text">Start Game &amp; Get Code</span>
+                    <span className="btn-arrow-badge" aria-hidden="true">&rarr;</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 2A (Subsequent): Code Shows to Join with Matches Code & Waiting Radar */}
+          {(onlineStep === 'host_waiting' || (onlineState === 'hosting' && roomCode)) && (
+            <div className="tab-panel host-panel wizard-code-display-panel">
+              <div className="wizard-step-header-with-back">
+                <button
+                  type="button"
+                  className="wizard-back-btn"
+                  onClick={handleCancelHost}
+                  title="Cancel and choose another mode"
+                >
+                  &larr; Cancel
+                </button>
+                <div className="header-titles">
+                  <span className="wizard-step-tag room-live-tag">Room Active</span>
+                  <h3 className="wizard-step-title">Share Room Code</h3>
+                </div>
+              </div>
+
+              <p className="tab-subtitle">Share this 6-digit match code with your friend to connect:</p>
+
               <div className="code-display-box" aria-label={`Room Code ${roomCode}`}>
                 {roomCode ? (
                   roomCode.split('').map((digit, i) => (
@@ -286,11 +395,31 @@ export default function OnlineRoomPanel({
 
               {renderFirstTurnSection()}
             </div>
-          ) : (
-            /* Join View */
-            <form className="tab-panel join-panel" onSubmit={handleJoinSubmit}>
-              <p className="tab-subtitle">Enter the 6-digit code shared by the host:</p>
-              
+          )}
+
+          {/* STEP 2B: Join Option -> Code Input & Paste Option */}
+          {onlineStep === 'join' && (
+            <form className="tab-panel join-panel wizard-join-panel" onSubmit={handleJoinSubmit}>
+              <div className="wizard-step-header-with-back">
+                <button
+                  type="button"
+                  className="wizard-back-btn"
+                  onClick={() => {
+                    onClearError?.();
+                    setOnlineStep('choose');
+                  }}
+                  title="Back to mode choice"
+                >
+                  &larr; Back
+                </button>
+                <div className="header-titles">
+                  <span className="wizard-step-tag">Step 2: Join Match</span>
+                  <h3 className="wizard-step-title">Enter Room Code</h3>
+                </div>
+              </div>
+
+              <p className="tab-subtitle">Enter or paste the 6-digit match code shared by the host:</p>
+
               <div className="join-input-wrapper">
                 <input
                   type="text"
@@ -312,7 +441,7 @@ export default function OnlineRoomPanel({
                   onClick={handlePasteCode}
                   title="Paste from clipboard"
                 >
-                  Paste
+                  Paste Code
                 </button>
               </div>
 

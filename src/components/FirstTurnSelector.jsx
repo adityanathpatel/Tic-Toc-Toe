@@ -34,7 +34,7 @@ export default function FirstTurnSelector({
               disabled
                 ? 'Selection locked until the game ends'
                 : opt.id === 'random' && isActive && canReroll
-                ? 'Click again to re-roll who plays first'
+                ? 'Click again to switch who plays first'
                 : `Set first turn to ${opt.label}`
             }
             onClick={() => {

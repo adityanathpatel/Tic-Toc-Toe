@@ -181,9 +181,11 @@ assert(humanWins === 0, `Minimax AI proved UNBEATABLE (0 human wins in ${SIMULAT
 
 // Group 8: First Turn Configuration & Mid-Game Locking Invariants
 console.log('\n[Test Group 8]: First Turn Resolution & Mid-Game Locking Invariants');
-function resolveStarterTest(mode) {
+function resolveStarterTest(mode, lastStarter = null) {
   if (mode === 'host' || mode === 'X') return 'X';
   if (mode === 'guest' || mode === 'O') return 'O';
+  if (lastStarter === 'X') return 'O';
+  if (lastStarter === 'O') return 'X';
   return Math.random() < 0.5 ? 'X' : 'O';
 }
 
@@ -192,7 +194,13 @@ assert(resolveStarterTest('O') === 'O', 'Starter for O resolves to O');
 assert(resolveStarterTest('host') === 'X', 'Starter for host resolves to X');
 assert(resolveStarterTest('guest') === 'O', 'Starter for guest resolves to O');
 const randomStarters = new Set(Array.from({ length: 40 }, () => resolveStarterTest('random')));
-assert(randomStarters.has('X') && randomStarters.has('O'), 'Random starter resolves to both X and O over trials');
+assert(randomStarters.has('X') && randomStarters.has('O'), 'Initial random starter resolves to both X and O over trials');
+
+// Alternating random starter across rounds / re-rolls
+assert(resolveStarterTest('random', 'X') === 'O', 'Random starter alternates from X to O for next round');
+assert(resolveStarterTest('random', 'O') === 'X', 'Random starter alternates from O to X for next round');
+assert(resolveStarterTest('X', 'O') === 'X', 'Fixed X starter preserves X regardless of prior starter');
+assert(resolveStarterTest('O', 'X') === 'O', 'Fixed O starter preserves O regardless of prior starter');
 
 // Invariant: isGameInProgress = isGameActive && !board.every(cell => cell === null)
 const freshBoard = Array(9).fill(null);

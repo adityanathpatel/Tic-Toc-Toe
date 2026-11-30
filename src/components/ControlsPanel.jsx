@@ -22,6 +22,7 @@ export default function ControlsPanel({
   onPvcFirstTurnChange,
   pvpFirstTurn = 'X',
   onPvpFirstTurnChange,
+  roundStarter = 'X',
   isRoundFresh = true,
   isGameActive = true
 }) {
@@ -113,7 +114,9 @@ export default function ControlsPanel({
             ) : (
               <span className="first-turn-hint">
                 {pvcFirstTurn === 'random'
-                  ? 'Randomly picks You or Computer'
+                  ? roundStarter === 'O'
+                    ? 'Random: Computer (O) starts'
+                    : 'Random: You (X) start'
                   : pvcFirstTurn === 'O'
                     ? 'Computer (O) plays first'
                     : 'You (X) play first'}
@@ -142,7 +145,9 @@ export default function ControlsPanel({
             ) : (
               <span className="first-turn-hint">
                 {pvpFirstTurn === 'random'
-                  ? 'Randomly picks Player 1 or 2'
+                  ? roundStarter === 'O'
+                    ? 'Random: Player 2 (O) starts'
+                    : 'Random: Player 1 (X) starts'
                   : pvpFirstTurn === 'O'
                     ? 'Player 2 (O) plays first'
                     : 'Player 1 (X) plays first'}

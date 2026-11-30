@@ -91,7 +91,9 @@ export default function OnlineRoomPanel({
     } else if (onlineState !== 'connected' || isRoundFresh) {
       hintText =
         firstTurnMode === 'random'
-          ? 'Randomly picks X or O each round'
+          ? firstPlayerThisRound === 'O'
+            ? 'Random: Guest (O) opens'
+            : 'Random: Host (X) opens'
           : firstTurnMode === 'guest'
             ? 'Guest (O) opens the round'
             : 'Host (X) opens the round';

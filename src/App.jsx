@@ -15,11 +15,24 @@ import { OnlineSession, generateRoomCode } from './utils/online';
 import './App.css';
 
 const STORAGE_KEY_SCORES = 'ttt_react_scores_v1';
+const STORAGE_KEY_SCORES_BY_MODE = 'ttt_react_scores_by_mode_v1';
 const STORAGE_KEY_SOUND = 'ttt_react_sound_v1';
 const STORAGE_KEY_DIFFICULTY = 'ttt_react_difficulty_v1';
 const STORAGE_KEY_MODE = 'ttt_react_mode_v1';
 const ONLINE_FIRST_TURN_MODES = ['host', 'random', 'guest'];
 const PVP_FIRST_TURN_MODES = ['X', 'random', 'O'];
+
+const createEmptyScores = () => ({ X: 0, O: 0, ties: 0 });
+
+function isValidScoreBucket(obj) {
+  return (
+    Boolean(obj) &&
+    typeof obj === 'object' &&
+    typeof obj.X === 'number' &&
+    typeof obj.O === 'number' &&
+    typeof obj.ties === 'number'
+  );
+}
 
 function resolveStarter(mode) {
   if (mode === 'host' || mode === 'X') return 'X';
@@ -55,20 +68,30 @@ export default function App() {
   const [isDraw, setIsDraw] = useState(false);
   const [isAiThinking, setIsAiThinking] = useState(false);
 
-  // Scores State
-  const [scores, setScores] = useState(() => {
+  // Per-mode local scores (vs Computer and 2 Players stay strictly isolated)
+  const [scoresByMode, setScoresByMode] = useState(() => {
     try {
-      const stored = localStorage.getItem(STORAGE_KEY_SCORES);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (typeof parsed.X === 'number' && typeof parsed.O === 'number' && typeof parsed.ties === 'number') {
-          return parsed;
+      const storedByMode = localStorage.getItem(STORAGE_KEY_SCORES_BY_MODE);
+      if (storedByMode) {
+        const parsed = JSON.parse(storedByMode);
+        return {
+          pvc: isValidScoreBucket(parsed?.pvc) ? parsed.pvc : createEmptyScores(),
+          pvp: isValidScoreBucket(parsed?.pvp) ? parsed.pvp : createEmptyScores()
+        };
+      }
+
+      // Migrate legacy single-bucket scores into PvC so PvP starts cleanly separated.
+      const legacyStored = localStorage.getItem(STORAGE_KEY_SCORES);
+      if (legacyStored) {
+        const legacyParsed = JSON.parse(legacyStored);
+        if (isValidScoreBucket(legacyParsed)) {
+          return { pvc: legacyParsed, pvp: createEmptyScores() };
         }
       }
     } catch {
-      // Fallback
+      // Fallback to zeroed scoreboards
     }
-    return { X: 0, O: 0, ties: 0 };
+    return { pvc: createEmptyScores(), pvp: createEmptyScores() };
   });
 
   // Sound State
@@ -89,8 +112,11 @@ export default function App() {
   const activeHumanSymbol = gameMode === 'online'
     ? (onlineRole === 'guest' ? 'O' : 'X')
     : humanSymbol;
-  // Isolate online match tallies from localStorage so remote peers cannot wipe local stats.
-  const activeScores = gameMode === 'online' ? onlineScores : scores;
+  // Isolate each mode's scoreboard (Online in memory; PvC and PvP separately persisted).
+  const activeScores =
+    gameMode === 'online'
+      ? onlineScores
+      : scoresByMode[gameMode === 'pvp' ? 'pvp' : 'pvc'];
   const isRoundFresh = isGameActive && board.every(cell => cell === null);
 
   // Mirror volatile state in refs so long-lived P2P callbacks and scheduled
@@ -113,14 +139,14 @@ export default function App() {
   const resultTimerRef = useRef(null);
   const emoteTimerRef = useRef(null);
 
-  // Persist local scores
+  // Persist per-mode local scores
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY_SCORES, JSON.stringify(scores));
+      localStorage.setItem(STORAGE_KEY_SCORES_BY_MODE, JSON.stringify(scoresByMode));
     } catch (e) {
       console.error('Error persisting scores:', e);
     }
-  }, [scores]);
+  }, [scoresByMode]);
 
   // Delay opening the result modal so the SVG strike-line animation finishes first.
   const scheduleResultModal = useCallback((delayMs) => {
@@ -153,6 +179,27 @@ export default function App() {
     setIsResultModalOpen(false);
   }, []);
 
+  // Increment a score key ('X' | 'O' | 'ties') for the currently active game mode.
+  const incrementScore = useCallback((scoreKey) => {
+    const modeAtMove = gameModeRef.current;
+    if (modeAtMove === 'online') {
+      setOnlineScores(prev => ({
+        ...prev,
+        [scoreKey]: prev[scoreKey] + 1
+      }));
+      return;
+    }
+
+    const bucket = modeAtMove === 'pvp' ? 'pvp' : 'pvc';
+    setScoresByMode(prev => ({
+      ...prev,
+      [bucket]: {
+        ...prev[bucket],
+        [scoreKey]: prev[bucket][scoreKey] + 1
+      }
+    }));
+  }, []);
+
   // Apply a validated move, update score/outcome state, and advance the turn.
   const executeMove = useCallback((index, player) => {
     if (boardRef.current[index] !== null || !isGameActiveRef.current) return;
@@ -164,8 +211,6 @@ export default function App() {
 
     sound.playMove(player);
 
-    const updateScoreState = gameModeRef.current === 'online' ? setOnlineScores : setScores;
-
     const winResult = checkWin(nextBoard);
     if (winResult) {
       setWinner(player);
@@ -173,10 +218,7 @@ export default function App() {
       setIsGameActive(false);
       isGameActiveRef.current = false;
 
-      updateScoreState(prev => ({
-        ...prev,
-        [player]: prev[player] + 1
-      }));
+      incrementScore(player);
 
       sound.playWin();
       scheduleResultModal(500);
@@ -188,10 +230,7 @@ export default function App() {
       setIsGameActive(false);
       isGameActiveRef.current = false;
 
-      updateScoreState(prev => ({
-        ...prev,
-        ties: prev.ties + 1
-      }));
+      incrementScore('ties');
 
       sound.playTie();
       scheduleResultModal(450);
@@ -202,7 +241,7 @@ export default function App() {
     const nextPlayer = player === 'X' ? 'O' : 'X';
     currentPlayerRef.current = nextPlayer;
     setCurrentPlayer(nextPlayer);
-  }, [scheduleResultModal]);
+  }, [incrementScore, scheduleResultModal]);
 
   // Handle incoming P2P payloads with defensive turn & bounds validation.
   const handleOnlineMessage = useCallback((msg) => {
@@ -576,19 +615,20 @@ export default function App() {
     }
   }, [onlineState, startRound]);
 
-  // Reset scores handler
+  // Reset scores handler (only resets the active game mode's scoreboard)
   const handleResetScores = () => {
     sound.playClick();
     if (gameMode === 'online') {
-      setOnlineScores({ X: 0, O: 0, ties: 0 });
+      setOnlineScores(createEmptyScores());
       onlineSessionRef.current?.send({ type: 'RESET_SCORES' });
       return;
     }
 
-    setScores({ X: 0, O: 0, ties: 0 });
-    try {
-      localStorage.removeItem(STORAGE_KEY_SCORES);
-    } catch {}
+    const bucket = gameMode === 'pvp' ? 'pvp' : 'pvc';
+    setScoresByMode(prev => ({
+      ...prev,
+      [bucket]: createEmptyScores()
+    }));
   };
 
   // Global Keyboard Navigation

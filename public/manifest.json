@@ -9,7 +9,7 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "/favico.svg",
+      "src": "/favicon.svg",
       "sizes": "64x64 128x128 256x256 512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"

@@ -7,7 +7,7 @@ export default function Header({ soundEnabled, onToggleSound, onOpenHelp }) {
         <div className="brand-icon-wrapper" aria-hidden="true">
           <div className="brand-icon-ambient-glow"></div>
           <div className="brand-icon">
-            <img src="/favico.svg" alt="App Logo" className="brand-logo-img" />
+            <img src="/favicon.svg" alt="App Logo" className="brand-logo-img" />
           </div>
         </div>
         <div className="brand-text">

@@ -26,6 +26,7 @@ const STORAGE_KEY_PVP_FIRST_TURN = 'ttt_react_pvp_first_turn_v1';
 const ONLINE_FIRST_TURN_MODES = ['host', 'random', 'guest'];
 const PVP_FIRST_TURN_MODES = ['X', 'random', 'O'];
 const PVC_FIRST_TURN_MODES = ['X', 'random', 'O'];
+const AI_MIN_THINK_MS = 1000;
 
 const createEmptyScores = () => ({ X: 0, O: 0, ties: 0 });
 
@@ -733,6 +734,8 @@ export default function App() {
       !isDraw
     ) {
       setIsAiThinking(true);
+      // Enforce a minimum 1s thinking pause so the computer move feels natural and unhurried.
+      const thinkDelayMs = AI_MIN_THINK_MS + Math.floor(Math.random() * 350);
       const timer = setTimeout(() => {
         if (!isGameActiveRef.current || !isGameStartedRef.current) {
           setIsAiThinking(false);
@@ -745,7 +748,7 @@ export default function App() {
         if (bestIndex !== -1 && bestIndex !== null) {
           executeMove(bestIndex, aiSymbol);
         }
-      }, 250);
+      }, thinkDelayMs);
 
       return () => {
         clearTimeout(timer);

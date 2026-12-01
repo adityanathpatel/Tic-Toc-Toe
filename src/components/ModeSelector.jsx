@@ -1,8 +1,12 @@
 import React from 'react';
 import { sound } from '../utils/sound';
-import Footer from './Footer';
 
-export default function ModeSelector({ selectedMode, onSelectMode, onOpenHelp }) {
+export default function ModeSelector({
+  selectedMode,
+  selectedSize = 3,
+  onSelectMode,
+  onBackToSizes
+}) {
   const handleCardClick = (mode) => {
     try {
       sound.playClick();
@@ -14,9 +18,39 @@ export default function ModeSelector({ selectedMode, onSelectMode, onOpenHelp })
 
   return (
     <div className="mode-selection-container" aria-label="Game Mode Selection">
+      {onBackToSizes && (
+        <div className="setup-nav-bar">
+          <button
+            type="button"
+            id="backToGridSizeBtn"
+            className="back-to-modes-btn"
+            onClick={() => {
+              try {
+                sound.playClick();
+              } catch {}
+              onBackToSizes();
+            }}
+            title="Return to board size selection"
+          >
+            <svg className="btn-icon back-arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            <span>Change Grid</span>
+          </button>
+
+          <div className="setup-step-indicator">
+            <span className={`setup-step-tag grid-size-tag size-tag-${selectedSize}`}>
+              {selectedSize} &times; {selectedSize} Arena
+            </span>
+            <h2 className="setup-step-title">{selectedSize} in a Row</h2>
+          </div>
+        </div>
+      )}
+
       <div className="setup-banner">
         <h2 className="setup-title">Select Game Mode</h2>
-        <p className="setup-subtitle">Choose your battle format to configure match settings</p>
+        <p className="setup-subtitle">Choose your battle format for the {selectedSize}&times;{selectedSize} arena</p>
       </div>
 
       <div className="mode-cards-grid" role="radiogroup" aria-label="Available Game Modes">
@@ -53,7 +87,11 @@ export default function ModeSelector({ selectedMode, onSelectMode, onOpenHelp })
           <div className="mode-card-info">
             <span className="mode-card-tag">Single Player</span>
             <h3 className="mode-card-title">vs Computer</h3>
-            <p className="mode-card-desc">Challenge the unbeatable Minimax AI</p>
+            <p className="mode-card-desc">
+              {selectedSize === 3
+                ? 'Challenge the unbeatable Minimax AI'
+                : `Challenge smart Alpha-Beta AI on ${selectedSize}×${selectedSize}`}
+            </p>
           </div>
 
           <div className="card-action-bar">
@@ -153,9 +191,6 @@ export default function ModeSelector({ selectedMode, onSelectMode, onOpenHelp })
           <span className="corner-bracket bottom-right" aria-hidden="true">]</span>
         </button>
       </div>
-
-      {/* Footer exclusively on the main dashboard */}
-      <Footer onOpenHelp={onOpenHelp} />
     </div>
   );
 }

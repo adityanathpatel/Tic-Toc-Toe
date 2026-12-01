@@ -13,6 +13,7 @@ export default function OnlineLeaderboardModal({
   isOpen,
   scores = { X: 0, O: 0, ties: 0 },
   gameMode = 'online',
+  gridSize = 3,
   role = 'host',
   humanSymbol = 'X',
   roomCode = '',
@@ -209,9 +210,10 @@ export default function OnlineLeaderboardModal({
           </div>
           <div className="meta-box">
             <span className="meta-val">
+              {gridSize}&times;{gridSize} &bull;{' '}
               {gameMode === 'online' ? (roomCode ? `#${roomCode}` : 'Online') : gameMode === 'pvc' ? 'vs AI' : '2-Player'}
             </span>
-            <span className="meta-lbl">Mode</span>
+            <span className="meta-lbl">Arena</span>
           </div>
         </div>
 

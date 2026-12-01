@@ -9,6 +9,7 @@ const FIRST_TURN_OPTIONS = [
 
 export default function OnlineRoomPanel({
   onlineState, // 'idle' | 'hosting' | 'joining' | 'connected'
+  gridSize = 3,
   roomCode,
   role, // 'host' | 'guest'
   firstTurnMode = 'random', // 'host' | 'random' | 'guest'
@@ -66,7 +67,7 @@ export default function OnlineRoomPanel({
 
   const handleCopyLink = async () => {
     try {
-      const url = `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
+      const url = `${window.location.origin}${window.location.pathname}?room=${roomCode}&size=${gridSize}`;
       await navigator.clipboard.writeText(url);
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2000);

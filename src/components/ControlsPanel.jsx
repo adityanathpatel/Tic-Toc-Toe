@@ -15,6 +15,7 @@ const PVP_FIRST_TURN_OPTIONS = [
 
 export default function ControlsPanel({
   gameMode,
+  gridSize = 3,
   onModeChange,
   aiDifficulty,
   onDifficultyChange,
@@ -51,6 +52,7 @@ export default function ControlsPanel({
 
           <div className="setup-step-indicator">
             <span className="setup-step-tag">
+              {gridSize}&times;{gridSize} &bull;{' '}
               {gameMode === 'pvc' && 'vs Computer'}
               {gameMode === 'pvp' && '2 Players'}
               {gameMode === 'online' && 'Play Online'}

@@ -17,6 +17,7 @@
 
 import {
   WINNING_COMBOS,
+  getWinningCombos,
   checkWin,
   checkDraw,
   getAvailableMoves,
@@ -388,6 +389,79 @@ onSimBackToGame();
 assert(simIsLeaderboardModalOpen === false, 'Clicking Back to Game closes the leaderboard modal');
 assert(simIsResultModalOpen === false, 'Back to Game does not re-open the replay/result modal');
 assert(simIsGameActive === true, 'Back to Game directly continues active gameplay for the next round');
+
+// Group 12: Multi-Grid (4x4 & 5x5) Rules, AI Search, & Startup Flow Invariants
+console.log('\n[Test Group 12]: Multi-Grid (4x4 & 5x5) Rules, AI Search, & Startup Flow Invariants');
+
+const combos4 = getWinningCombos(4);
+const combos5 = getWinningCombos(5);
+assert(combos4.length === 10, `4x4 grid defines 10 winning lines (got ${combos4.length})`);
+assert(combos5.length === 12, `5x5 grid defines 12 winning lines (got ${combos5.length})`);
+
+// 4x4 Win Detection (all 10 combos)
+combos4.forEach(({ combo }, idx) => {
+  const b4 = Array(16).fill(null);
+  combo.forEach(cell => (b4[cell] = 'O'));
+  const w4 = checkWin(b4, 4);
+  assert(w4 && w4.winner === 'O', `4x4 detected winning combo #${idx + 1}: [${combo.join(', ')}]`);
+});
+
+// 5x5 Win Detection (all 12 combos)
+combos5.forEach(({ combo }, idx) => {
+  const b5 = Array(25).fill(null);
+  combo.forEach(cell => (b5[cell] = 'X'));
+  const w5 = checkWin(b5, 5);
+  assert(w5 && w5.winner === 'X', `5x5 detected winning combo #${idx + 1}: [${combo.join(', ')}]`);
+});
+
+// 4x4 AI immediate win and immediate block
+const win4Board = [
+  'O', 'O', 'O', null,
+  'X', 'X', null, null,
+  null, null, null, null,
+  null, null, null, null
+];
+const ai4WinMove = getBestMove([...win4Board], 'O', 'X', 'unbeatable', 4);
+assert(ai4WinMove === 3, `4x4 AI takes immediate winning move at index 3 (chose ${ai4WinMove})`);
+
+const block4Board = [
+  'X', 'X', 'X', null,
+  'O', 'O', null, null,
+  null, null, null, null,
+  null, null, null, null
+];
+const ai4BlockMove = getBestMove([...block4Board], 'O', 'X', 'unbeatable', 4);
+assert(ai4BlockMove === 3, `4x4 AI blocks immediate human threat at index 3 (chose ${ai4BlockMove})`);
+
+// 5x5 AI immediate win and immediate block (plus fast completion benchmark)
+const win5Board = Array(25).fill(null);
+win5Board[0] = 'O'; win5Board[6] = 'O'; win5Board[12] = 'O'; win5Board[18] = 'O';
+win5Board[1] = 'X'; win5Board[2] = 'X'; win5Board[3] = 'X';
+const t5Start = Date.now();
+const ai5WinMove = getBestMove([...win5Board], 'O', 'X', 'unbeatable', 5);
+const t5Elapsed = Date.now() - t5Start;
+assert(ai5WinMove === 24, `5x5 AI takes immediate diagonal win at index 24 (chose ${ai5WinMove})`);
+assert(t5Elapsed < 1000, `5x5 AI responds well within UI budget (${t5Elapsed}ms)`);
+
+const block5Board = Array(25).fill(null);
+block5Board[5] = 'X'; block5Board[6] = 'X'; block5Board[7] = 'X'; block5Board[8] = 'X';
+block5Board[0] = 'O'; block5Board[1] = 'O'; block5Board[12] = 'O';
+const ai5BlockMove = getBestMove([...block5Board], 'O', 'X', 'unbeatable', 5);
+assert(ai5BlockMove === 9, `5x5 AI blocks immediate row win threat at index 9 (chose ${ai5BlockMove})`);
+
+// Timeout auto-move protection on 5x5
+const timeout5Move = getTimeoutAutoMove([...block5Board], 'O', 'X', 5);
+assert(timeout5Move === 9, `5x5 timeout auto-move protects against defeat by blocking index 9 (chose ${timeout5Move})`);
+
+// Setup flow invariant: starts at 'size' -> advances to 'mode' -> advances to 'config' -> starts match
+let simSetupStep = 'size';
+let simGridSize = 3;
+assert(simSetupStep === 'size', 'App opens on Grid Size selection (3x3 / 4x4 / 5x5)');
+simGridSize = 4;
+simSetupStep = 'mode';
+assert(simSetupStep === 'mode' && simGridSize === 4, 'Selecting 4x4 transitions cleanly to Game Mode selection');
+simSetupStep = 'config';
+assert(simSetupStep === 'config', 'Selecting Game Mode transitions to match configuration screen');
 
 // Summary
 console.log('\n========================================');

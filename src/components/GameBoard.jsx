@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 
 export default function GameBoard({
   board,
+  gridSize = 3,
   onCellClick,
   winningLine,
   winner,
@@ -12,6 +13,7 @@ export default function GameBoard({
   isAiThinking
 }) {
   const boardRef = useRef(null);
+  const dimension = gridSize || Math.round(Math.sqrt(board.length)) || 3;
 
   const canShowPreview = isGameActive && !isAiThinking && (gameMode === 'pvp' || currentPlayer === humanSymbol);
 
@@ -25,19 +27,19 @@ export default function GameBoard({
     let nextIndex = null;
     switch (e.key) {
       case 'ArrowUp':
-        if (index >= 3) nextIndex = index - 3;
+        if (index >= dimension) nextIndex = index - dimension;
         e.preventDefault();
         break;
       case 'ArrowDown':
-        if (index <= 5) nextIndex = index + 3;
+        if (index < dimension * (dimension - 1)) nextIndex = index + dimension;
         e.preventDefault();
         break;
       case 'ArrowLeft':
-        if (index % 3 !== 0) nextIndex = index - 1;
+        if (index % dimension !== 0) nextIndex = index - 1;
         e.preventDefault();
         break;
       case 'ArrowRight':
-        if (index % 3 !== 2) nextIndex = index + 1;
+        if (index % dimension !== dimension - 1) nextIndex = index + 1;
         e.preventDefault();
         break;
       default:
@@ -51,7 +53,7 @@ export default function GameBoard({
   };
 
   return (
-    <main className="board-wrapper">
+    <main className={`board-wrapper board-wrapper-${dimension}`}>
       <div className="board-frame">
         <div className="board-corner corner-tl" aria-hidden="true"></div>
         <div className="board-corner corner-tr" aria-hidden="true"></div>
@@ -59,11 +61,11 @@ export default function GameBoard({
         <div className="board-corner corner-br" aria-hidden="true"></div>
 
         <div
-          className="board-grid"
+          className={`board-grid grid-${dimension}`}
           id="board"
           ref={boardRef}
           role="grid"
-          aria-label="Tic Tac Toe 3 by 3 game board"
+          aria-label={`Tic Tac Toe ${dimension} by ${dimension} game board`}
         >
           {board.map((cellValue, idx) => {
             const isTaken = cellValue !== null;

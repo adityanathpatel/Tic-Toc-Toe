@@ -7,11 +7,12 @@ import GameBoard from './components/GameBoard';
 import ActionToolbar from './components/ActionToolbar';
 import OnlineRoomPanel from './components/OnlineRoomPanel';
 import ModeSelector from './components/ModeSelector';
+import GridSizeSelector from './components/GridSizeSelector';
 import ResultModal from './components/ResultModal';
 import HelpModal from './components/HelpModal';
 import OnlineLeaderboardModal from './components/OnlineLeaderboardModal';
 import LiveBackground from './components/LiveBackground';
-import { checkWin, checkDraw, getBestMove, getTimeoutAutoMove } from './utils/minimax';
+import { checkWin, checkDraw, getBestMove, getTimeoutAutoMove, SUPPORTED_GRID_SIZES } from './utils/minimax';
 import { sound } from './utils/sound';
 import { OnlineSession, generateRoomCode } from './utils/online';
 import './App.css';
@@ -21,6 +22,7 @@ const STORAGE_KEY_SCORES_BY_MODE = 'ttt_react_scores_by_mode_v1';
 const STORAGE_KEY_SOUND = 'ttt_react_sound_v1';
 const STORAGE_KEY_DIFFICULTY = 'ttt_react_difficulty_v1';
 const STORAGE_KEY_MODE = 'ttt_react_mode_v1';
+const STORAGE_KEY_GRID_SIZE = 'ttt_react_grid_size_v1';
 const STORAGE_KEY_PVC_FIRST_TURN = 'ttt_react_pvc_first_turn_v1';
 const STORAGE_KEY_PVP_FIRST_TURN = 'ttt_react_pvp_first_turn_v1';
 const ONLINE_FIRST_TURN_MODES = ['host', 'random', 'guest'];
@@ -29,6 +31,7 @@ const PVC_FIRST_TURN_MODES = ['X', 'random', 'O'];
 const AI_MIN_THINK_MS = 1000;
 
 const createEmptyScores = () => ({ X: 0, O: 0, ties: 0 });
+const getScoreBucketKey = (mode, size) => `${mode === 'pvp' ? 'pvp' : 'pvc'}_${size}`;
 
 function isValidScoreBucket(obj) {
   return (
@@ -53,6 +56,10 @@ function resolveStarter(mode, lastStarter = null) {
 
 export default function App() {
   // Game Configuration State
+  const [gridSize, setGridSize] = useState(() => {
+    const stored = Number(localStorage.getItem(STORAGE_KEY_GRID_SIZE));
+    return SUPPORTED_GRID_SIZES.includes(stored) ? stored : 3;
+  });
   const [gameMode, setGameMode] = useState(() => localStorage.getItem(STORAGE_KEY_MODE) || 'pvc');
   const [aiDifficulty, setAiDifficulty] = useState(() => localStorage.getItem(STORAGE_KEY_DIFFICULTY) || 'unbeatable');
   const [pvcFirstTurn, setPvcFirstTurn] = useState(() => {
@@ -85,7 +92,7 @@ export default function App() {
     }
     return resolveStarter('random');
   });
-  const [setupStep, setSetupStep] = useState('mode'); // 'mode' | 'config'
+  const [setupStep, setSetupStep] = useState('size'); // 'size' | 'mode' | 'config'
   const [isGameStarted, setIsGameStarted] = useState(false);
   const [incomingEmote, setIncomingEmote] = useState(null);
   const [onlineErrorMessage, setOnlineErrorMessage] = useState('');
@@ -93,7 +100,7 @@ export default function App() {
   const onlineSessionRef = useRef(null);
 
   // Game Board & Play State
-  const [board, setBoard] = useState(Array(9).fill(null));
+  const [board, setBoard] = useState(() => Array(gridSize * gridSize).fill(null));
   const [currentPlayer, setCurrentPlayer] = useState(() => roundStarter);
   const [isGameActive, setIsGameActive] = useState(true);
   const [winner, setWinner] = useState(null);
@@ -101,30 +108,42 @@ export default function App() {
   const [isDraw, setIsDraw] = useState(false);
   const [isAiThinking, setIsAiThinking] = useState(false);
 
-  // Per-mode local scores (vs Computer and 2 Players stay strictly isolated)
+  // Per-mode + per-grid-size local scores (isolated per mode and board dimensions)
   const [scoresByMode, setScoresByMode] = useState(() => {
+    const defaults = {};
+    for (const s of SUPPORTED_GRID_SIZES) {
+      defaults[`pvc_${s}`] = createEmptyScores();
+      defaults[`pvp_${s}`] = createEmptyScores();
+    }
     try {
       const storedByMode = localStorage.getItem(STORAGE_KEY_SCORES_BY_MODE);
       if (storedByMode) {
         const parsed = JSON.parse(storedByMode);
-        return {
-          pvc: isValidScoreBucket(parsed?.pvc) ? parsed.pvc : createEmptyScores(),
-          pvp: isValidScoreBucket(parsed?.pvp) ? parsed.pvp : createEmptyScores()
-        };
+        for (const s of SUPPORTED_GRID_SIZES) {
+          const pvcKey = `pvc_${s}`;
+          const pvpKey = `pvp_${s}`;
+          if (isValidScoreBucket(parsed?.[pvcKey])) defaults[pvcKey] = parsed[pvcKey];
+          if (isValidScoreBucket(parsed?.[pvpKey])) defaults[pvpKey] = parsed[pvpKey];
+        }
+        // Migrate legacy unprefixed pvc/pvp buckets into 3x3
+        if (!parsed?.pvc_3 && isValidScoreBucket(parsed?.pvc)) defaults.pvc_3 = parsed.pvc;
+        if (!parsed?.pvp_3 && isValidScoreBucket(parsed?.pvp)) defaults.pvp_3 = parsed.pvp;
+        return defaults;
       }
 
-      // Migrate legacy single-bucket scores into PvC so PvP starts cleanly separated.
+      // Migrate legacy single-bucket scores into PvC 3x3 so PvP starts cleanly separated.
       const legacyStored = localStorage.getItem(STORAGE_KEY_SCORES);
       if (legacyStored) {
         const legacyParsed = JSON.parse(legacyStored);
         if (isValidScoreBucket(legacyParsed)) {
-          return { pvc: legacyParsed, pvp: createEmptyScores() };
+          defaults.pvc_3 = legacyParsed;
+          return defaults;
         }
       }
     } catch {
       // Fallback to zeroed scoreboards
     }
-    return { pvc: createEmptyScores(), pvp: createEmptyScores() };
+    return defaults;
   });
 
   // Sound State
@@ -153,15 +172,18 @@ export default function App() {
   const activeHumanSymbol = gameMode === 'online'
     ? (onlineRole === 'guest' ? 'O' : 'X')
     : humanSymbol;
-  // Isolate each mode's scoreboard (Online in memory; PvC and PvP separately persisted).
+  // Isolate each mode & grid-size scoreboard (Online in memory; PvC and PvP persisted per grid size).
+  const activeScoreKey = getScoreBucketKey(gameMode, gridSize);
   const activeScores =
     gameMode === 'online'
       ? onlineScores
-      : scoresByMode[gameMode === 'pvp' ? 'pvp' : 'pvc'];
+      : (scoresByMode[activeScoreKey] || createEmptyScores());
   const isRoundFresh = isGameActive && board.every(cell => cell === null);
 
   // Mirror volatile state in refs so long-lived P2P callbacks and scheduled
   // timers always observe live values without re-binding OnlineSession listeners.
+  const gridSizeRef = useRef(gridSize);
+  gridSizeRef.current = gridSize;
   const boardRef = useRef(board);
   boardRef.current = board;
   const isGameActiveRef = useRef(isGameActive);
@@ -207,14 +229,17 @@ export default function App() {
     }, delayMs);
   }, []);
 
-  // Reset the board for a new round (supports custom starter in online mode).
-  const startRound = useCallback((startingPlayer = 'X') => {
+  // Reset the board for a new round (supports custom starter and synced gridSize in online mode).
+  const startRound = useCallback((startingPlayer = 'X', overrideGridSize = null) => {
     if (resultTimerRef.current) {
       clearTimeout(resultTimerRef.current);
       resultTimerRef.current = null;
     }
+    const dimension = SUPPORTED_GRID_SIZES.includes(overrideGridSize)
+      ? overrideGridSize
+      : gridSizeRef.current;
     const opener = startingPlayer === 'O' ? 'O' : 'X';
-    const emptyBoard = Array(9).fill(null);
+    const emptyBoard = Array(dimension * dimension).fill(null);
     boardRef.current = emptyBoard;
     isGameActiveRef.current = true;
     currentPlayerRef.current = opener;
@@ -233,7 +258,7 @@ export default function App() {
     turnTimeRemainingRef.current = 10;
   }, []);
 
-  // Increment a score key ('X' | 'O' | 'ties') for the currently active game mode.
+  // Increment a score key ('X' | 'O' | 'ties') for the currently active game mode and grid size.
   const incrementScore = useCallback((scoreKey) => {
     const modeAtMove = gameModeRef.current;
     if (modeAtMove === 'online') {
@@ -244,14 +269,17 @@ export default function App() {
       return;
     }
 
-    const bucket = modeAtMove === 'pvp' ? 'pvp' : 'pvc';
-    setScoresByMode(prev => ({
-      ...prev,
-      [bucket]: {
-        ...prev[bucket],
-        [scoreKey]: prev[bucket][scoreKey] + 1
-      }
-    }));
+    const bucket = getScoreBucketKey(modeAtMove, gridSizeRef.current);
+    setScoresByMode(prev => {
+      const currentBucket = prev[bucket] || createEmptyScores();
+      return {
+        ...prev,
+        [bucket]: {
+          ...currentBucket,
+          [scoreKey]: currentBucket[scoreKey] + 1
+        }
+      };
+    });
   }, []);
 
   // Apply a validated move, update score/outcome state, and advance the turn.
@@ -265,7 +293,7 @@ export default function App() {
 
     sound.playMove(player);
 
-    const winResult = checkWin(nextBoard);
+    const winResult = checkWin(nextBoard, gridSizeRef.current);
     if (winResult) {
       setWinner(player);
       setWinningLine(winResult);
@@ -315,7 +343,8 @@ export default function App() {
     if (!msg || typeof msg !== 'object') return;
 
     if (msg.type === 'MOVE') {
-      const isValidIndex = Number.isInteger(msg.index) && msg.index >= 0 && msg.index <= 8;
+      const totalCells = gridSizeRef.current * gridSizeRef.current;
+      const isValidIndex = Number.isInteger(msg.index) && msg.index >= 0 && msg.index < totalCells;
       const isValidSymbol = msg.symbol === 'X' || msg.symbol === 'O';
       // Reject out-of-turn moves or attempts by a peer to place the local player's symbol.
       const isOpponentTurn =
@@ -329,6 +358,11 @@ export default function App() {
     } else if (msg.type === 'ROUND_CONFIG') {
       const hasValidMode = ONLINE_FIRST_TURN_MODES.includes(msg.firstTurnMode);
       const hasValidStarter = msg.startingPlayer === 'X' || msg.startingPlayer === 'O';
+      const syncedSize = SUPPORTED_GRID_SIZES.includes(msg.gridSize) ? msg.gridSize : gridSizeRef.current;
+      if (syncedSize !== gridSizeRef.current) {
+        gridSizeRef.current = syncedSize;
+        setGridSize(syncedSize);
+      }
       if (hasValidMode) {
         onlineFirstTurnRef.current = msg.firstTurnMode;
         setOnlineFirstTurn(msg.firstTurnMode);
@@ -336,18 +370,23 @@ export default function App() {
       hasAppliedInitialRoundConfigRef.current = true;
       const isFreshBoard = isGameActiveRef.current && boardRef.current.every(cell => cell === null);
       if (hasValidStarter && (msg.resetRound || isFreshBoard)) {
-        startRound(msg.startingPlayer);
+        startRound(msg.startingPlayer, syncedSize);
       }
       if (!msg.resetRound) {
         sound.playClick();
       }
     } else if (msg.type === 'RESTART') {
+      const syncedSize = SUPPORTED_GRID_SIZES.includes(msg.gridSize) ? msg.gridSize : gridSizeRef.current;
+      if (syncedSize !== gridSizeRef.current) {
+        gridSizeRef.current = syncedSize;
+        setGridSize(syncedSize);
+      }
       if (ONLINE_FIRST_TURN_MODES.includes(msg.firstTurnMode)) {
         onlineFirstTurnRef.current = msg.firstTurnMode;
         setOnlineFirstTurn(msg.firstTurnMode);
       }
       const opener = msg.startingPlayer === 'O' ? 'O' : 'X';
-      startRound(opener);
+      startRound(opener, syncedSize);
       sound.playClick();
     } else if (msg.type === 'RESET_SCORES') {
       setOnlineScores({ X: 0, O: 0, ties: 0 });
@@ -399,9 +438,10 @@ export default function App() {
         isGameStartedRef.current = true;
         sound.playClick();
         startRound(starter);
-        // Host acts as source of truth for the opening round's first-turn setting.
+        // Host acts as source of truth for the opening round's grid size & first-turn setting.
         onlineSessionRef.current?.send({
           type: 'ROUND_CONFIG',
+          gridSize: gridSizeRef.current,
           firstTurnMode: onlineFirstTurnRef.current,
           startingPlayer: starter,
           resetRound: true
@@ -527,27 +567,28 @@ export default function App() {
     if (gameModeRef.current === 'online') {
       setOnlineScores(createEmptyScores());
     } else {
-      const bucket = gameModeRef.current === 'pvp' ? 'pvp' : 'pvc';
+      const bucket = getScoreBucketKey(gameModeRef.current, gridSizeRef.current);
       setScoresByMode(prev => ({
         ...prev,
         [bucket]: createEmptyScores()
       }));
     }
 
-    const emptyBoard = Array(9).fill(null);
+    const n = gridSizeRef.current;
+    const emptyBoard = Array(n * n).fill(null);
     boardRef.current = emptyBoard;
     setBoard(emptyBoard);
     setWinner(null);
     setWinningLine(null);
     setIsDraw(false);
-    setSetupStep('mode');
+    setSetupStep('size');
   }, []);
 
   // Leave Online Room (exits to setup and resets mode to PvC)
   const handleLeaveRoom = useCallback(() => {
     handleEndGame();
     setGameMode('pvc');
-    setSetupStep('mode');
+    setSetupStep('size');
     localStorage.setItem(STORAGE_KEY_MODE, 'pvc');
   }, [handleEndGame]);
 
@@ -576,7 +617,7 @@ export default function App() {
       }
     }
 
-    const autoIndex = getTimeoutAutoMove(currentBoard, currentSymbol, oppSymbol);
+    const autoIndex = getTimeoutAutoMove(currentBoard, currentSymbol, oppSymbol, gridSizeRef.current);
     if (autoIndex === -1 || autoIndex === null || currentBoard[autoIndex] !== null) return;
 
     sound.playTone(420, 'triangle', 0.2, 0.22);
@@ -699,8 +740,17 @@ export default function App() {
     try {
       const params = new URLSearchParams(window.location.search);
       const roomParam = params.get('room');
+      const sizeParam = Number(params.get('size'));
+      if (SUPPORTED_GRID_SIZES.includes(sizeParam)) {
+        setGridSize(sizeParam);
+        gridSizeRef.current = sizeParam;
+        const emptyBoard = Array(sizeParam * sizeParam).fill(null);
+        boardRef.current = emptyBoard;
+        setBoard(emptyBoard);
+      }
       if (roomParam && /^\d{6}$/.test(roomParam)) {
         setGameMode('online');
+        setSetupStep('config');
         setRoomCode(roomParam);
         setOnlineState('idle');
         return;
@@ -743,7 +793,7 @@ export default function App() {
         }
 
         const currentBoard = boardRef.current;
-        const bestIndex = getBestMove(currentBoard, aiSymbol, humanSymbol, aiDifficulty);
+        const bestIndex = getBestMove(currentBoard, aiSymbol, humanSymbol, aiDifficulty, gridSize);
         setIsAiThinking(false);
         if (bestIndex !== -1 && bestIndex !== null) {
           executeMove(bestIndex, aiSymbol);
@@ -757,7 +807,7 @@ export default function App() {
     } else {
       setIsAiThinking(false);
     }
-  }, [isGameStarted, gameMode, currentPlayer, aiSymbol, humanSymbol, aiDifficulty, isGameActive, winner, isDraw, executeMove]);
+  }, [isGameStarted, gameMode, gridSize, currentPlayer, aiSymbol, humanSymbol, aiDifficulty, isGameActive, winner, isDraw, executeMove]);
 
   // Mode change handler
   const handleModeChange = (newMode) => {
@@ -787,7 +837,24 @@ export default function App() {
     }
   };
 
-  // Select mode from Step 1 square bracket cards and advance to parameters
+  // Select board dimension (3x3, 4x4, 5x5) on opening dashboard and advance to Game Mode step
+  const handleSelectGridSizeAndProceed = (newSize) => {
+    const validSize = SUPPORTED_GRID_SIZES.includes(newSize) ? newSize : 3;
+    setGridSize(validSize);
+    gridSizeRef.current = validSize;
+    try {
+      localStorage.setItem(STORAGE_KEY_GRID_SIZE, String(validSize));
+    } catch {}
+    const emptyBoard = Array(validSize * validSize).fill(null);
+    boardRef.current = emptyBoard;
+    setBoard(emptyBoard);
+    setWinner(null);
+    setWinningLine(null);
+    setIsDraw(false);
+    setSetupStep('mode');
+  };
+
+  // Select mode from square bracket cards and advance to parameters
   const handleSelectModeAndProceed = (newMode) => {
     handleModeChange(newMode);
     setSetupStep('config');
@@ -818,6 +885,7 @@ export default function App() {
       const starter = resolveStarter(onlineFirstTurnRef.current, lastStarterRef.current);
       onlineSessionRef.current.send({
         type: 'RESTART',
+        gridSize: gridSizeRef.current,
         firstTurnMode: onlineFirstTurnRef.current,
         startingPlayer: starter
       });
@@ -922,6 +990,7 @@ export default function App() {
 
       onlineSessionRef.current.send({
         type: 'ROUND_CONFIG',
+        gridSize: gridSizeRef.current,
         firstTurnMode: nextMode,
         startingPlayer: starter,
         resetRound: false
@@ -942,7 +1011,7 @@ export default function App() {
       return;
     }
 
-    const bucket = gameMode === 'pvp' ? 'pvp' : 'pvc';
+    const bucket = getScoreBucketKey(gameMode, gridSize);
     setScoresByMode(prev => ({
       ...prev,
       [bucket]: createEmptyScores()
@@ -983,7 +1052,7 @@ export default function App() {
       const num = parseInt(e.key, 10);
       if (!isNaN(num) && num >= 1 && num <= 9) {
         const cellIndex = num - 1;
-        if (isGameStarted) {
+        if (isGameStarted && cellIndex < boardRef.current.length) {
           handleCellClick(cellIndex);
         }
       }
@@ -1004,19 +1073,27 @@ export default function App() {
           onOpenHelp={() => setIsHelpModalOpen(true)}
         />
 
-        {/* 1. Setup Phase: Configure game mode and respective questions before launching */}
+        {/* 1. Setup Phase: First ask Grid Size (3x3 / 4x4 / 5x5), then Game Mode, then Match Parameters */}
         {!isGameStarted ? (
           <div className="setup-view-wrapper">
-            {setupStep === 'mode' ? (
+            {setupStep === 'size' ? (
+              <GridSizeSelector
+                selectedSize={gridSize}
+                onSelectSize={handleSelectGridSizeAndProceed}
+                onOpenHelp={() => setIsHelpModalOpen(true)}
+              />
+            ) : setupStep === 'mode' ? (
               <ModeSelector
                 selectedMode={gameMode}
+                selectedSize={gridSize}
                 onSelectMode={handleSelectModeAndProceed}
-                onOpenHelp={() => setIsHelpModalOpen(true)}
+                onBackToSizes={() => setSetupStep('size')}
               />
             ) : (
               <>
                 <ControlsPanel
                   gameMode={gameMode}
+                  gridSize={gridSize}
                   onModeChange={handleModeChange}
                   aiDifficulty={aiDifficulty}
                   onDifficultyChange={handleDifficultyChange}
@@ -1036,6 +1113,7 @@ export default function App() {
                 {gameMode === 'online' && (
                   <OnlineRoomPanel
                     onlineState={onlineState}
+                    gridSize={gridSize}
                     roomCode={roomCode}
                     role={onlineRole}
                     firstTurnMode={onlineFirstTurn}
@@ -1061,6 +1139,7 @@ export default function App() {
             {/* Active Match Header Bar with mode info and End Game quick action */}
             <div className="active-match-bar">
               <div className="active-match-info">
+                <span className="match-grid-badge">{gridSize}&times;{gridSize}</span>
                 <span className="match-mode-tag">
                   {gameMode === 'pvc' && 'vs Computer'}
                   {gameMode === 'pvp' && '2 Players'}
@@ -1068,7 +1147,11 @@ export default function App() {
                 </span>
                 {gameMode === 'pvc' && (
                   <span className="match-meta-tag">
-                    {aiDifficulty === 'unbeatable' ? 'Unbeatable AI' : aiDifficulty === 'medium' ? 'Challenging AI' : 'Casual AI'}
+                    {aiDifficulty === 'unbeatable'
+                      ? (gridSize === 3 ? 'Unbeatable AI' : 'Master AI')
+                      : aiDifficulty === 'medium'
+                        ? 'Challenging AI'
+                        : 'Casual AI'}
                   </span>
                 )}
               </div>
@@ -1106,6 +1189,7 @@ export default function App() {
             {gameMode === 'online' && (
               <OnlineRoomPanel
                 onlineState={onlineState}
+                gridSize={gridSize}
                 roomCode={roomCode}
                 role={onlineRole}
                 firstTurnMode={onlineFirstTurn}
@@ -1157,6 +1241,7 @@ export default function App() {
 
             <GameBoard
               board={board}
+              gridSize={gridSize}
               onCellClick={handleCellClick}
               winningLine={winningLine}
               winner={winner}
@@ -1199,6 +1284,7 @@ export default function App() {
         isOpen={isLeaderboardModalOpen}
         scores={activeScores}
         gameMode={gameMode}
+        gridSize={gridSize}
         role={onlineRole}
         humanSymbol={activeHumanSymbol}
         roomCode={roomCode}

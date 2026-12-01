@@ -51,60 +51,37 @@ The application begins with an interactive **Grid Size Selection Dashboard** (`3
 ## ✨ Features
 
 ### 📐 Multi-Grid Arenas (`3×3`, `4×4`, `5×5`)
-- Opening dashboard lets you choose your board dimensions first with distinct gradient themes and mini-matrix previews:
-  - **3 × 3 Board** *(Emerald / Teal)* — Classic 3-in-a-row sprint (8 winning lines).
-  - **4 × 4 Board** *(Indigo / Sapphire)* — Tactical 4-in-a-row battles across 16 cells (10 winning lines).
-  - **5 × 5 Board** *(Coral / Rose)* — Grandmaster 5-in-a-row endurance across 25 cells (12 winning lines).
-- Dynamic SVG strike-line animations, proportional cell spacing, and responsive scaling across desktop and mobile viewports.
+- Choose your board dimensions (**3×3**, **4×4**, or **5×5**) on launch before selecting a game mode.
+- Distinct gradient cards, SVG strike-line animations, and responsive grid scaling across all devices.
 
-### 🛡️ Guided Match Setup & Game Lifecycle
-- Structured 3-step setup flow: **Select Arena Grid → Select Game Mode → Configure Parameters**.
-- Configurable starting player before each match (**You / Computer / Random**, **Player 1 / Player 2 / Random**, or **Host / Guest / Random**) with balanced alternation in Random mode.
-- First-turn controls automatically lock once a move is played on the board and unlock after the round concludes.
-- Dedicated **End Game** action cleanly resets active scores and returns to the opening setup screen.
+### 🛡️ Guided Match Setup
+- Clean 3-step flow: **Grid Size → Game Mode → Match Settings**.
+- Pick who plays first (**You / Computer / Random**, **Player 1 / Player 2 / Random**, or **Host / Guest / Random**); settings lock during active play.
+- Dedicated **End Game** button resets active scores and returns to setup.
 
-### 🤖 Intelligent Multi-Grid AI Engine
-- Powered by **Minimax with Alpha-Beta Pruning** in `src/utils/minimax.js`:
-  - **Exact Minimax (`3×3`):** Exhaustively searches optimal lines to remain mathematically unbeatable.
-  - **Heuristic Alpha-Beta Search (`4×4` & `5×5`):** Depth-limited search paired with line-threat heuristic evaluation, center-first move ordering, and instant win/block detection for lag-free tactical play.
-- Three difficulty levels: **Unbeatable / Master AI**, **Challenging (Smart)**, and **Casual (Easy)**.
-- Realistic **minimum 1-second thinking pause** (`1000–1349ms`) with live calculating badge so computer turns feel natural.
+### 🤖 Intelligent AI Opponent
+- Powered by **Minimax with Alpha-Beta Pruning** (exact unbeatable play on `3×3`; heuristic lookahead on `4×4` & `5×5`).
+- Three difficulty modes: **Unbeatable / Master AI**, **Challenging**, and **Casual**.
+- Built-in **1s+ thinking delay** so computer moves feel natural.
 
-### ⏱️ 10-Second Turn Timer & Defensive Auto-Move
-- Every active player turn runs a live **10-second countdown** chip (`#00f2fe` normal → `#f59e0b` warning → `#ef4444` urgent pulse + audio ticks in the final 3 seconds).
-- If time expires before a move is made, `getTimeoutAutoMove()` executes a safe fallback:
-  1. Seizes an immediate winning move if one exists.
-  2. Blocks any immediate opponent winning threat (*taking care not to lose*).
-  3. Filters out blunder cells that would immediately concede a win and picks randomly among safe candidates.
+### ⏱️ 10-Second Turn Timer
+- Live 10-second countdown on every active turn with visual & audio alerts in the final 3 seconds.
+- On timeout, automatically plays a safe move (wins immediately if possible, blocks losses, and avoids blunders).
 
 ### 🌐 Online Multiplayer (P2P)
-- Host or join private matches using a **6-digit room code** or shareable invite link (`?room=XXXXXX&size=N`).
-- Dual-transport synchronization via **PeerJS (WebRTC)** and **BroadcastChannel API** (for instant multi-tab local testing).
-- Automatically synchronizes **grid size (`3×3`/`4×4`/`5×5`)**, **first-turn settings**, moves, restarts, score resets, and quick **reaction emotes** (`🔥 👏 😎 👋 🎯 😱`).
-- **Opponent Exit Handling:** If either player exits an active online match, the remaining player is immediately shown the **Match Leaderboard** with series standings and an **End Game** exit option.
+- Host or join rooms via **6-digit room codes** or direct invite links (`WebRTC` / `PeerJS` + `BroadcastChannel`).
+- Syncs grid size, turn settings, moves, restarts, and quick reaction emotes (`🔥 👏 😎 👋 🎯 😱`).
+- Automatically displays the **Match Leaderboard** with an **End Game** option if an opponent exits.
 
-### 🏆 Live Leaderboard & Asymmetric Win/Loss Feedback
-- Bidirectional end-of-round feedback in both the status chip and result modal:
-  - Highlights **You Won!** alongside *(Computer / Opponent Lost)*, or **You Lost!** in red alongside *(Computer / Opponent Won)*.
-  - In 2-Player local mode, identifies both the winning player and losing player clearly.
-- Clicking **Preview Board** from the round outcome modal opens the **Match Leaderboard** directly, offering two focused actions: **Back to Game** (immediately continues into gameplay without re-prompting) and **End Game**.
-- Celebratory HTML5 **Canvas Confetti** triggers on victories (suppressed on losses).
+### 🏆 Leaderboard & Win/Loss Feedback
+- Clear victory/defeat feedback highlighting **You Won!** and **You Lost!** (in red) across status chips and result modals.
+- **Preview Board** opens the **Match Leaderboard** directly with two options: **Back to Game** (resumes immediately) and **End Game**.
+- Celebratory confetti animation on wins.
 
-### 👥 Local Multiplayer (2 Players)
-- Pass-and-play mode on a single device for `3×3`, `4×4`, or `5×5` arenas.
-- Clear active-turn halo indicators, per-turn 10-second countdown, and live score tracking.
-
-### 🎨 Visual Experience & Mobile Polish
-- Cyber-inspired dark arena theme (`Outfit` & `Plus Jakarta Sans` typography) with animated **HTML5 Canvas** energy orbs, cyber grid lines, and floating micro-particles (`LiveBackground`).
-- Mobile-first layout featuring a 2×2 **Action Toolbar** grid (`Restart Game`, `Reset Scores`, `Leaderboard`, `End Game`) and wrapping header controls sized cleanly for narrow mobile viewports.
-
-### 🔊 Procedurally Synthesized Audio
-- Zero external audio assets — all sound effects are generated at runtime via the **Web Audio API** (`SoundSynthesizer` in `src/utils/sound.js`) with smooth exponential attack/decay envelopes to eliminate speaker clicks.
-- Distinct synthesized audio for `X` & `O` placements, arcade victory fanfare (`playWin`), descending minor defeat sequence (`playLoss`), 2-player duel finish chord (`playPvpLoss`), draw triad (`playTie`), countdown ticks, and emotes.
-- Instant mute/unmute toggle (`M` key or header button) persisted in `localStorage`.
-
-### 📊 Isolated Score Tracking
-- Separate scoreboards per **grid size and game mode** (`pvc_3`, `pvp_3`, `pvc_4`, `pvp_4`, `pvc_5`, `pvp_5` persisted in `localStorage`, plus in-memory session scores for Online matches).
+### 🎨 Visuals, Audio & Score Tracking
+- Animated **HTML5 Canvas** dark cyber background and a mobile-friendly 2×2 action toolbar.
+- Procedural **Web Audio API** sound effects (`playWin`, `playLoss`, moves, ticks) with `M` mute toggle.
+- Separate `localStorage` scoreboards per grid size and mode (plus session scores for online matches).
 
 ---
 
@@ -150,48 +127,6 @@ The application begins with an interactive **Grid Size Selection Dashboard** (`3
 | **Web Audio API** | Procedural sound synthesis (`playWin`, `playLoss`, `playMove`, etc.) |
 | **HTML5 Canvas** | Dynamic ambient background and victory confetti system |
 | **localStorage** | Persistent preferences, grid selection, sound state, and per-mode scores |
-
----
-
-## 📂 Project Structure
-
-```text
-Tic Tac Toe/
-├── public/
-│   ├── favicon.svg
-│   ├── manifest.json
-│   └── tic-tac-toe-preview.png
-├── src/
-│   ├── components/
-│   │   ├── ActionToolbar.jsx          # 2x2 action controls (Restart, Reset, Leaderboard, End)
-│   │   ├── ControlsPanel.jsx          # AI level & First-Turn setup controls
-│   │   ├── FirstTurnSelector.jsx      # Locked/editable opening turn pill selector
-│   │   ├── Footer.jsx                 # Developer connect cards (shown on landing dashboard)
-│   │   ├── GameBoard.jsx              # Dynamic 3x3 / 4x4 / 5x5 grid & SVG strike overlay
-│   │   ├── GridSizeSelector.jsx       # Landing 3x3 / 4x4 / 5x5 gradient selection dashboard
-│   │   ├── Header.jsx                 # App branding, sound toggle, & help trigger
-│   │   ├── HelpModal.jsx              # Rules, shortcuts, AI info & developer links
-│   │   ├── LiveBackground.jsx         # Animated HTML5 canvas energy orbs & particles
-│   │   ├── ModeSelector.jsx           # vs Computer / 2 Players / Play Online selection cards
-│   │   ├── OnlineLeaderboardModal.jsx # Match standings, Back to Game & End Game controls
-│   │   ├── OnlineRoomPanel.jsx        # Room creation, 6-digit join code, invite links & emotes
-│   │   ├── ResultModal.jsx            # Victory/defeat/draw dialog with confetti & Preview Board
-│   │   ├── ScoreBoard.jsx             # Live X / Ties / O score cards with active turn halos
-│   │   └── StatusIndicator.jsx        # Turn status, win/loss badges & 10s countdown timer
-│   ├── utils/
-│   │   ├── confetti.js                # Canvas confetti particle system
-│   │   ├── minimax.js                 # 3x3/4x4/5x5 win checks, Alpha-Beta AI & timeout auto-move
-│   │   ├── online.js                  # OnlineSession (PeerJS + BroadcastChannel deduplicated sync)
-│   │   └── sound.js                   # Web Audio API synthesizer
-│   ├── App.jsx                        # Main state coordinator, timer, AI loop & P2P handlers
-│   ├── App.css                        # Component, modal, multi-grid & mobile responsive styles
-│   ├── index.css                      # Design tokens & global base styles
-│   └── main.jsx                       # React entry point
-├── index.html
-├── package.json
-├── test-engine.js                     # Automated test suite (96 checks across 12 test groups)
-└── vite.config.js
-```
 
 ---
 

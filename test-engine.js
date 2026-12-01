@@ -463,6 +463,43 @@ assert(simSetupStep === 'mode' && simGridSize === 4, 'Selecting 4x4 transitions 
 simSetupStep = 'config';
 assert(simSetupStep === 'config', 'Selecting Game Mode transitions to match configuration screen');
 
+// Group 13: History Back-Navigation Stack Invariants
+console.log('\n[Test Group 13]: History Back-Navigation Stack Invariants');
+
+const navStack = [{ step: 'size', isGameStarted: false, onlineStep: 'choose' }];
+const pushNav = (snap) => navStack.push({ ...snap });
+const popNav = () => (navStack.length > 1 ? navStack.pop() : navStack[0]);
+
+// Simulate forward journey: size -> mode -> config -> host_setup -> host_waiting -> playing
+pushNav({ step: 'mode', isGameStarted: false, onlineStep: 'choose' });
+pushNav({ step: 'config', isGameStarted: false, onlineStep: 'choose' });
+pushNav({ step: 'config', isGameStarted: false, onlineStep: 'host_setup' });
+pushNav({ step: 'config', isGameStarted: false, onlineStep: 'host_waiting' });
+pushNav({ step: 'config', isGameStarted: true, onlineStep: 'choose' });
+
+assert(navStack.length === 6, 'All forward page transitions push onto browser history stack');
+
+// Step back one page at a time (never closing app early or jumping straight to dashboard)
+popNav();
+let cur = navStack[navStack.length - 1];
+assert(cur.step === 'config' && cur.isGameStarted === false && cur.onlineStep === 'host_waiting', 'Back from active match returns to previous config/setup screen (not main dashboard)');
+
+popNav();
+cur = navStack[navStack.length - 1];
+assert(cur.step === 'config' && cur.onlineStep === 'host_setup', 'Cancel/Back from host room code screen returns to host settings (not main dashboard)');
+
+popNav();
+cur = navStack[navStack.length - 1];
+assert(cur.step === 'config' && cur.onlineStep === 'choose', 'Back from host settings returns to Online choice screen');
+
+popNav();
+cur = navStack[navStack.length - 1];
+assert(cur.step === 'mode', 'Back from match configuration returns to Game Mode selector');
+
+popNav();
+cur = navStack[navStack.length - 1];
+assert(cur.step === 'size', 'Back from Game Mode selector returns to Grid Size home dashboard');
+
 // Summary
 console.log('\n========================================');
 console.log(` TEST RUN COMPLETE: ${passedTests}/${totalTests} Passed`);

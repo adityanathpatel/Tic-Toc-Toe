@@ -9,6 +9,10 @@ const FIRST_TURN_OPTIONS = [
 
 export default function OnlineRoomPanel({
   onlineState, // 'idle' | 'hosting' | 'joining' | 'connected'
+  onlineStep: controlledOnlineStep,
+  onOnlineStepChange,
+  onOnlineStepBack,
+  onCancelHosting,
   gridSize = 3,
   roomCode,
   role, // 'host' | 'guest'
@@ -31,29 +35,41 @@ export default function OnlineRoomPanel({
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  // Wizard flow step: 'choose' | 'host_setup' | 'join'
-  const [onlineStep, setOnlineStep] = useState(() => {
+  // Wizard flow step: 'choose' | 'host_setup' | 'host_waiting' | 'join'
+  const [localOnlineStep, setLocalOnlineStep] = useState(() => {
     if (roomCode && onlineState === 'idle') return 'join';
     if (onlineState === 'hosting' && roomCode) return 'host_waiting';
     return 'choose';
   });
 
-  // Sync state if roomCode was provided via URL query param
+  const onlineStep = controlledOnlineStep || localOnlineStep;
+  const setOnlineStep = (nextStep) => {
+    if (onOnlineStepChange) {
+      onOnlineStepChange(nextStep);
+    } else {
+      setLocalOnlineStep(nextStep);
+    }
+  };
+
+  // Sync inputCode if roomCode was provided via URL query param
   useEffect(() => {
     if (roomCode && onlineState === 'idle') {
       setInputCode(roomCode);
-      setOnlineStep('join');
+      if (!controlledOnlineStep) {
+        setLocalOnlineStep('join');
+      }
     }
-  }, [roomCode, onlineState]);
+  }, [roomCode, onlineState, controlledOnlineStep]);
 
-  // If host room is active with roomCode, ensure we are in waiting state
+  // Keep uncontrolled fallback in sync when hosting starts/stops
   useEffect(() => {
+    if (controlledOnlineStep) return;
     if (onlineState === 'hosting' && roomCode) {
-      setOnlineStep('host_waiting');
-    } else if (onlineState === 'idle' && onlineStep === 'host_waiting') {
-      setOnlineStep('choose');
+      setLocalOnlineStep('host_waiting');
+    } else if (onlineState === 'idle' && localOnlineStep === 'host_waiting') {
+      setLocalOnlineStep('choose');
     }
-  }, [onlineState, roomCode]);
+  }, [onlineState, roomCode, controlledOnlineStep, localOnlineStep]);
 
   const handleCopyCode = async () => {
     try {
@@ -104,9 +120,22 @@ export default function OnlineRoomPanel({
   };
 
   const handleCancelHost = () => {
-    onLeaveRoom?.();
-    setOnlineStep('choose');
     onClearError?.();
+    if (onCancelHosting) {
+      onCancelHosting();
+      return;
+    }
+    onLeaveRoom?.();
+    setOnlineStep('host_setup');
+  };
+
+  const handleBackStep = () => {
+    onClearError?.();
+    if (onOnlineStepBack) {
+      onOnlineStepBack('choose');
+      return;
+    }
+    setOnlineStep('choose');
   };
 
   const firstMoverIsLocal =
@@ -324,10 +353,7 @@ export default function OnlineRoomPanel({
                 <button
                   type="button"
                   className="wizard-back-btn"
-                  onClick={() => {
-                    onClearError?.();
-                    setOnlineStep('choose');
-                  }}
+                  onClick={handleBackStep}
                   title="Back to mode choice"
                 >
                   &larr; Back
@@ -438,10 +464,7 @@ export default function OnlineRoomPanel({
                 <button
                   type="button"
                   className="wizard-back-btn"
-                  onClick={() => {
-                    onClearError?.();
-                    setOnlineStep('choose');
-                  }}
+                  onClick={handleBackStep}
                   title="Back to mode choice"
                 >
                   &larr; Back

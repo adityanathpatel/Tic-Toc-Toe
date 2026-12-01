@@ -93,6 +93,7 @@ export default function App() {
     return resolveStarter('random');
   });
   const [setupStep, setSetupStep] = useState('size'); // 'size' | 'mode' | 'config'
+  const [onlineStep, setOnlineStep] = useState('choose'); // 'choose' | 'host_setup' | 'host_waiting' | 'join'
   const [isGameStarted, setIsGameStarted] = useState(false);
   const [incomingEmote, setIncomingEmote] = useState(null);
   const [onlineErrorMessage, setOnlineErrorMessage] = useState('');
@@ -184,6 +185,12 @@ export default function App() {
   // timers always observe live values without re-binding OnlineSession listeners.
   const gridSizeRef = useRef(gridSize);
   gridSizeRef.current = gridSize;
+  const setupStepRef = useRef(setupStep);
+  setupStepRef.current = setupStep;
+  const onlineStepRef = useRef(onlineStep);
+  onlineStepRef.current = onlineStep;
+  const historyDepthRef = useRef(0);
+  const navEpochRef = useRef(1);
   const boardRef = useRef(board);
   boardRef.current = board;
   const isGameActiveRef = useRef(isGameActive);
@@ -210,6 +217,113 @@ export default function App() {
   winnerRef.current = winner;
   const isDrawRef = useRef(isDraw);
   isDrawRef.current = isDraw;
+
+  const pushNavState = useCallback((snapshot) => {
+    if (typeof window === 'undefined' || !window.history?.pushState) return;
+    const nextDepth = historyDepthRef.current + 1;
+    historyDepthRef.current = nextDepth;
+    window.history.pushState(
+      {
+        tttNav: { helpOpen: false, ...snapshot },
+        tttDepth: nextDepth,
+        tttEpoch: navEpochRef.current
+      },
+      ''
+    );
+  }, []);
+
+  const applyNavSnapshot = useCallback((nav) => {
+    if (!nav || typeof nav !== 'object') return;
+
+    const targetHelp = Boolean(nav.helpOpen);
+    setIsHelpModalOpen(targetHelp);
+    if (targetHelp) return;
+
+    const targetStarted = Boolean(nav.isGameStarted);
+    const targetStep = ['size', 'mode', 'config'].includes(nav.step) ? nav.step : 'size';
+    let resolvedOnlineStep = ['choose', 'host_setup', 'host_waiting', 'join'].includes(nav.onlineStep)
+      ? nav.onlineStep
+      : 'choose';
+    if (!targetStarted && isGameStartedRef.current && resolvedOnlineStep === 'host_waiting') {
+      resolvedOnlineStep = 'host_setup';
+    }
+    const targetSize = SUPPORTED_GRID_SIZES.includes(nav.gridSize) ? nav.gridSize : gridSizeRef.current;
+    const targetMode = nav.gameMode || gameModeRef.current;
+
+    // Cleanly tear down active gameplay/timers when navigating back out of a match
+    if (!targetStarted && isGameStartedRef.current) {
+      if (onlineSessionRef.current) {
+        try {
+          onlineSessionRef.current.send({ type: 'PLAYER_EXIT' });
+        } catch {}
+        onlineSessionRef.current.destroy('player_exit');
+        onlineSessionRef.current = null;
+      }
+      setOnlineState('idle');
+      setRoomCode('');
+      setOnlineRole(null);
+      setOnlineErrorMessage('');
+      setIsGameStarted(false);
+      isGameStartedRef.current = false;
+      setIsGameActive(false);
+      isGameActiveRef.current = false;
+      setIsAiThinking(false);
+      if (resultTimerRef.current) {
+        clearTimeout(resultTimerRef.current);
+        resultTimerRef.current = null;
+      }
+      if (turnTimerIntervalRef.current) {
+        clearInterval(turnTimerIntervalRef.current);
+        turnTimerIntervalRef.current = null;
+      }
+      setIsResultModalOpen(false);
+      setIsLeaderboardModalOpen(false);
+      setOnlineOpponentExited(false);
+      setIsPreviewingBoard(false);
+      setTurnTimeRemaining(10);
+      turnTimeRemainingRef.current = 10;
+
+      const emptyBoard = Array(targetSize * targetSize).fill(null);
+      boardRef.current = emptyBoard;
+      setBoard(emptyBoard);
+      setWinner(null);
+      setWinningLine(null);
+      setIsDraw(false);
+    }
+
+    // Cancel pending room hosting if navigating back out of host_waiting
+    if (!targetStarted && resolvedOnlineStep !== 'host_waiting' && onlineSessionRef.current) {
+      onlineSessionRef.current.destroy('host_cancelled');
+      onlineSessionRef.current = null;
+      setOnlineState('idle');
+      setRoomCode('');
+      setOnlineRole(null);
+      setOnlineErrorMessage('');
+    }
+
+    if (targetSize !== gridSizeRef.current) {
+      gridSizeRef.current = targetSize;
+      setGridSize(targetSize);
+      const emptyBoard = Array(targetSize * targetSize).fill(null);
+      boardRef.current = emptyBoard;
+      setBoard(emptyBoard);
+    }
+
+    setGameMode(targetMode);
+    gameModeRef.current = targetMode;
+    setSetupStep(targetStep);
+    setupStepRef.current = targetStep;
+    setOnlineStep(resolvedOnlineStep);
+    onlineStepRef.current = resolvedOnlineStep;
+  }, []);
+
+  const navigateBackOneStep = useCallback((fallbackNav) => {
+    if (typeof window !== 'undefined' && window.history?.back && historyDepthRef.current > 0) {
+      window.history.back();
+      return;
+    }
+    applyNavSnapshot(fallbackNav);
+  }, [applyNavSnapshot]);
 
   // Persist per-mode local scores
   useEffect(() => {
@@ -436,6 +550,13 @@ export default function App() {
         setOnlineScores({ X: 0, O: 0, ties: 0 });
         setIsGameStarted(true);
         isGameStartedRef.current = true;
+        pushNavState({
+          step: 'config',
+          isGameStarted: true,
+          onlineStep: 'choose',
+          gridSize: gridSizeRef.current,
+          gameMode: 'online'
+        });
         sound.playClick();
         startRound(starter);
         // Host acts as source of truth for the opening round's grid size & first-turn setting.
@@ -466,7 +587,7 @@ export default function App() {
         setOnlineErrorMessage(err);
       }
     });
-  }, [handleOnlineMessage, startRound]);
+  }, [handleOnlineMessage, startRound, pushNavState]);
 
   // Join Online Room
   const handleJoinRoom = useCallback((code) => {
@@ -490,6 +611,13 @@ export default function App() {
         setOnlineScores({ X: 0, O: 0, ties: 0 });
         setIsGameStarted(true);
         isGameStartedRef.current = true;
+        pushNavState({
+          step: 'config',
+          isGameStarted: true,
+          onlineStep: 'choose',
+          gridSize: gridSizeRef.current,
+          gameMode: 'online'
+        });
         sound.playClick();
         // Avoid overwriting ROUND_CONFIG if the host's sync message arrived first.
         if (!hasAppliedInitialRoundConfigRef.current) {
@@ -516,18 +644,25 @@ export default function App() {
         setOnlineErrorMessage(err);
       }
     });
-  }, [handleOnlineMessage, startRound]);
+  }, [handleOnlineMessage, startRound, pushNavState]);
 
   // Start Game handler (transitions from Setup screen into active match)
   const handleStartGame = useCallback(() => {
     sound.playClick();
     setIsGameStarted(true);
     isGameStartedRef.current = true;
+    pushNavState({
+      step: 'config',
+      isGameStarted: true,
+      onlineStep: 'choose',
+      gridSize: gridSizeRef.current,
+      gameMode: gameModeRef.current
+    });
     const starter = gameMode === 'pvp'
       ? resolveStarter(pvpFirstTurnRef.current, lastStarterRef.current)
       : resolveStarter(pvcFirstTurnRef.current, lastStarterRef.current);
     startRound(starter);
-  }, [gameMode, startRound]);
+  }, [gameMode, startRound, pushNavState]);
 
   // End Game handler (exits active match, resets match scores, and returns cleanly to setup screen)
   const handleEndGame = useCallback(() => {
@@ -581,8 +716,75 @@ export default function App() {
     setWinner(null);
     setWinningLine(null);
     setIsDraw(false);
+    setOnlineStep('choose');
+    onlineStepRef.current = 'choose';
     setSetupStep('size');
+    setupStepRef.current = 'size';
+
+    // Reset history epoch so Back from home does not re-enter the ended match
+    navEpochRef.current += 1;
+    historyDepthRef.current = 0;
+    if (typeof window !== 'undefined' && window.history?.replaceState) {
+      window.history.replaceState(
+        {
+          tttNav: {
+            step: 'size',
+            isGameStarted: false,
+            onlineStep: 'choose',
+            gridSize: gridSizeRef.current,
+            gameMode: gameModeRef.current,
+            helpOpen: false
+          },
+          tttDepth: 0,
+          tttEpoch: navEpochRef.current
+        },
+        ''
+      );
+    }
   }, []);
+
+  // Cancel pending online hosting without leaving Online mode or returning to main dashboard
+  const handleCancelHosting = useCallback(() => {
+    sound.playClick();
+    navigateBackOneStep({
+      step: 'config',
+      isGameStarted: false,
+      onlineStep: 'host_setup',
+      gridSize: gridSizeRef.current,
+      gameMode: 'online'
+    });
+  }, [navigateBackOneStep]);
+
+  // Step Online Setup Wizard forward or backward with History tracking
+  const handleOnlineStepChange = useCallback((nextStep) => {
+    const prevStep = onlineStepRef.current;
+    setOnlineStep(nextStep);
+    onlineStepRef.current = nextStep;
+    const isForward =
+      (prevStep === 'choose' && (nextStep === 'host_setup' || nextStep === 'join')) ||
+      (prevStep === 'host_setup' && nextStep === 'host_waiting');
+    if (isForward) {
+      pushNavState({
+        step: 'config',
+        isGameStarted: false,
+        onlineStep: nextStep,
+        gridSize: gridSizeRef.current,
+        gameMode: 'online'
+      });
+    }
+  }, [pushNavState]);
+
+  // Explicit step-back inside Online Setup Wizard
+  const handleOnlineStepBack = useCallback((targetStep = 'choose') => {
+    sound.playClick();
+    navigateBackOneStep({
+      step: 'config',
+      isGameStarted: false,
+      onlineStep: targetStep,
+      gridSize: gridSizeRef.current,
+      gameMode: 'online'
+    });
+  }, [navigateBackOneStep]);
 
   // Leave Online Room (exits to setup and resets mode to PvC)
   const handleLeaveRoom = useCallback(() => {
@@ -735,13 +937,19 @@ export default function App() {
     triggerTimeoutAutoMove
   ]);
 
-  // Check room query parameter or restored online mode on load
+  // Initialize URL params, root browser history state, and mobile/browser Back (popstate) handler
   useEffect(() => {
+    let initialStep = 'size';
+    let initialOnlineStep = 'choose';
+    let initialSize = gridSizeRef.current;
+    let initialMode = gameModeRef.current;
+
     try {
       const params = new URLSearchParams(window.location.search);
       const roomParam = params.get('room');
       const sizeParam = Number(params.get('size'));
       if (SUPPORTED_GRID_SIZES.includes(sizeParam)) {
+        initialSize = sizeParam;
         setGridSize(sizeParam);
         gridSizeRef.current = sizeParam;
         const emptyBoard = Array(sizeParam * sizeParam).fill(null);
@@ -749,14 +957,65 @@ export default function App() {
         setBoard(emptyBoard);
       }
       if (roomParam && /^\d{6}$/.test(roomParam)) {
+        initialStep = 'config';
+        initialOnlineStep = 'join';
+        initialMode = 'online';
         setGameMode('online');
+        gameModeRef.current = 'online';
         setSetupStep('config');
+        setupStepRef.current = 'config';
+        setOnlineStep('join');
+        onlineStepRef.current = 'join';
         setRoomCode(roomParam);
         setOnlineState('idle');
-        return;
       }
     } catch {}
-  }, []);
+
+    if (typeof window !== 'undefined' && window.history?.replaceState) {
+      window.history.replaceState(
+        {
+          tttNav: {
+            step: initialStep,
+            isGameStarted: false,
+            onlineStep: initialOnlineStep,
+            gridSize: initialSize,
+            gameMode: initialMode,
+            helpOpen: false
+          },
+          tttDepth: 0,
+          tttEpoch: navEpochRef.current
+        },
+        ''
+      );
+    }
+
+    const handlePopState = (event) => {
+      const state = event.state;
+      if (!state || !state.tttNav) return;
+
+      if (state.tttEpoch !== navEpochRef.current) {
+        // Stale entry from before End Game: normalize onto dashboard without re-entering ended match
+        historyDepthRef.current = 0;
+        applyNavSnapshot({
+          step: 'size',
+          isGameStarted: false,
+          onlineStep: 'choose',
+          gridSize: gridSizeRef.current,
+          gameMode: gameModeRef.current,
+          helpOpen: false
+        });
+        return;
+      }
+
+      historyDepthRef.current = typeof state.tttDepth === 'number'
+        ? state.tttDepth
+        : Math.max(0, historyDepthRef.current - 1);
+      applyNavSnapshot(state.tttNav);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [applyNavSnapshot]);
 
   // Cleanup online session and timers on unmount
   useEffect(() => {
@@ -852,13 +1111,54 @@ export default function App() {
     setWinningLine(null);
     setIsDraw(false);
     setSetupStep('mode');
+    setupStepRef.current = 'mode';
+    pushNavState({
+      step: 'mode',
+      isGameStarted: false,
+      onlineStep: 'choose',
+      gridSize: validSize,
+      gameMode: gameModeRef.current
+    });
   };
 
   // Select mode from square bracket cards and advance to parameters
   const handleSelectModeAndProceed = (newMode) => {
     handleModeChange(newMode);
     setSetupStep('config');
+    setupStepRef.current = 'config';
+    setOnlineStep('choose');
+    onlineStepRef.current = 'choose';
+    pushNavState({
+      step: 'config',
+      isGameStarted: false,
+      onlineStep: 'choose',
+      gridSize: gridSizeRef.current,
+      gameMode: newMode
+    });
   };
+
+  const handleOpenHelp = useCallback(() => {
+    setIsHelpModalOpen(true);
+    pushNavState({
+      step: setupStepRef.current,
+      isGameStarted: isGameStartedRef.current,
+      onlineStep: onlineStepRef.current,
+      gridSize: gridSizeRef.current,
+      gameMode: gameModeRef.current,
+      helpOpen: true
+    });
+  }, [pushNavState]);
+
+  const handleCloseHelp = useCallback(() => {
+    navigateBackOneStep({
+      step: setupStepRef.current,
+      isGameStarted: isGameStartedRef.current,
+      onlineStep: onlineStepRef.current,
+      gridSize: gridSizeRef.current,
+      gameMode: gameModeRef.current,
+      helpOpen: false
+    });
+  }, [navigateBackOneStep]);
 
   // AI Difficulty change handler
   const handleDifficultyChange = (newDiff) => {
@@ -1028,7 +1328,7 @@ export default function App() {
       // Close modal on Esc
       if (e.key === 'Escape') {
         if (isResultModalOpen) setIsResultModalOpen(false);
-        if (isHelpModalOpen) setIsHelpModalOpen(false);
+        if (isHelpModalOpen) handleCloseHelp();
         if (isLeaderboardModalOpen) setIsLeaderboardModalOpen(false);
         return;
       }
@@ -1060,7 +1360,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [isResultModalOpen, isHelpModalOpen, isLeaderboardModalOpen, isAiThinking, onlineState, handleCellClick, handleRestartRound, gameMode, isGameStarted]);
+  }, [isResultModalOpen, isHelpModalOpen, isLeaderboardModalOpen, isAiThinking, onlineState, handleCellClick, handleRestartRound, handleCloseHelp, gameMode, isGameStarted]);
 
   return (
     <>
@@ -1070,7 +1370,7 @@ export default function App() {
         <Header
           soundEnabled={soundEnabled}
           onToggleSound={handleToggleSound}
-          onOpenHelp={() => setIsHelpModalOpen(true)}
+          onOpenHelp={handleOpenHelp}
         />
 
         {/* 1. Setup Phase: First ask Grid Size (3x3 / 4x4 / 5x5), then Game Mode, then Match Parameters */}
@@ -1080,14 +1380,20 @@ export default function App() {
               <GridSizeSelector
                 selectedSize={gridSize}
                 onSelectSize={handleSelectGridSizeAndProceed}
-                onOpenHelp={() => setIsHelpModalOpen(true)}
+                onOpenHelp={handleOpenHelp}
               />
             ) : setupStep === 'mode' ? (
               <ModeSelector
                 selectedMode={gameMode}
                 selectedSize={gridSize}
                 onSelectMode={handleSelectModeAndProceed}
-                onBackToSizes={() => setSetupStep('size')}
+                onBackToSizes={() => navigateBackOneStep({
+                  step: 'size',
+                  isGameStarted: false,
+                  onlineStep: 'choose',
+                  gridSize: gridSizeRef.current,
+                  gameMode: gameModeRef.current
+                })}
               />
             ) : (
               <>
@@ -1106,13 +1412,23 @@ export default function App() {
                   isGameActive={false}
                   isSetupMode={true}
                   onStartGame={handleStartGame}
-                  onBackToModes={() => setSetupStep('mode')}
+                  onBackToModes={() => navigateBackOneStep({
+                    step: 'mode',
+                    isGameStarted: false,
+                    onlineStep: 'choose',
+                    gridSize: gridSizeRef.current,
+                    gameMode: gameModeRef.current
+                  })}
                 />
 
                 {/* Online Setup Card (when Online mode is selected) */}
                 {gameMode === 'online' && (
                   <OnlineRoomPanel
                     onlineState={onlineState}
+                    onlineStep={onlineStep}
+                    onOnlineStepChange={handleOnlineStepChange}
+                    onOnlineStepBack={handleOnlineStepBack}
+                    onCancelHosting={handleCancelHosting}
                     gridSize={gridSize}
                     roomCode={roomCode}
                     role={onlineRole}
@@ -1277,7 +1593,7 @@ export default function App() {
 
       <HelpModal
         isOpen={isHelpModalOpen}
-        onClose={() => setIsHelpModalOpen(false)}
+        onClose={handleCloseHelp}
       />
 
       <OnlineLeaderboardModal
